@@ -123,6 +123,7 @@ input,select,textarea{font-family:inherit;font-size:14px;}
 .c-avail{color:var(--green);}
 .c-tot{color:var(--muted);}
 .c-bkd{color:var(--blue);}
+.c-bkd.over{color:#c22;}
 .c-rem{color:var(--green);font-size:12.5px;}
 .c-rem b{font-size:13px;}
 .c-rem.low{color:var(--amber);}
@@ -951,15 +952,11 @@ function renderGrid(){
       } else {
         var dim2 = dim;
         html += '<div class="c-lines'+dim2+'">';
-        if(s.mode === 'booked'){
-          html += '<div class="c-booked">BOOKED</div>';
-          html += '<div class="c-line c-tot"><span>Total</span><b>'+num(s.total)+' h</b></div>';
-        } else {
-          html += '<div class="c-line c-tot"><span>Total</span><b>'+num(s.total)+' h</b></div>';
-          html += '<div class="c-line c-bkd"><span>Booked</span><b>'+num(s.bookedHrs)+' h</b></div>';
-          var remCls = s.remaining === 0 ? 'none' : (s.total && s.remaining <= s.total*0.2 ? 'low' : '');
-          html += '<div class="c-line c-rem '+remCls+'"><span>Remaining</span><b>'+num(s.remaining)+' h</b></div>';
-        }
+        if(s.mode === 'booked') html += '<div class="c-booked">BOOKED</div>';
+        html += '<div class="c-line c-tot"><span>Total</span><b>'+num(s.total)+' h</b></div>';
+        html += '<div class="c-line c-bkd'+(s.over > 0 ? ' over' : '')+'"><span>Booked</span><b>'+num(s.bookedHrs)+' h</b></div>';
+        var remCls = s.remaining === 0 ? 'none' : (s.total && s.remaining <= s.total*0.2 ? 'low' : '');
+        html += '<div class="c-line c-rem '+remCls+'"><span>Remaining</span><b>'+num(s.remaining)+' h</b></div>';
         if(s.off > 0) html += '<div class="c-line c-off"><span>'+num(s.base)+' h less '+num(s.off)+' h off</span></div>';
         html += '</div>';
 
