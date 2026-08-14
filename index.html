@@ -10,8 +10,8 @@
    PASTE YOUR TWO SUPABASE VALUES HERE
    Supabase dashboard -> Project Settings -> API
    ===================================================================== */
-var SUPABASE_URL      = 'https://znxeqxgmnzjqrbydbrxw.supabase.co';
-var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpueGVxeGdtbnpqcXJieWRicnh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY3MzUxNjYsImV4cCI6MjEwMjMxMTE2Nn0.fujszF8QbnTySI-Iw9qv9U__C6C3czAv-vsVgbU4wIo';
+var SUPABASE_URL      = 'PASTE_YOUR_PROJECT_URL_HERE';
+var SUPABASE_ANON_KEY = 'PASTE_YOUR_ANON_PUBLIC_KEY_HERE';
 </script>
 <style>
 :root{
@@ -310,7 +310,7 @@ input,select,textarea{font-family:inherit;font-size:14px;}
 
 .f-row{margin-bottom:14px;}
 .f-row label{display:block;font-size:12px;font-weight:600;color:var(--ink2);margin-bottom:6px;}
-.f-row input[type=text],.f-row input[type=date],.f-row input[type=time],.f-row input[type=number],.f-row select,.f-row textarea{
+.f-row input[type=text],.f-row input[type=date],.f-row input[type=time],.f-row input[type=number],.f-row input[type=email],.f-row input[type=password],.f-row select,.f-row textarea{
   width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:9px;background:#fff;color:var(--ink);
 }
 .f-row input:focus,.f-row select:focus,.f-row textarea:focus{outline:2px solid #ffd5d2;outline-offset:0;border-color:var(--accent);}
@@ -387,24 +387,66 @@ input,select,textarea{font-family:inherit;font-size:14px;}
 
 
 /* ---------- sign in gate ---------- */
-.gate{position:fixed;inset:0;background:var(--bg);z-index:3000;display:none;align-items:center;justify-content:center;padding:18px;overflow-y:auto;}
+.gate{
+  position:fixed;inset:0;z-index:3000;display:none;align-items:center;justify-content:center;
+  padding:20px;overflow-y:auto;
+  background:
+    radial-gradient(900px 500px at 15% -10%, #ffe9e7 0%, rgba(255,233,231,0) 60%),
+    radial-gradient(800px 500px at 100% 110%, #e6f2ea 0%, rgba(230,242,234,0) 55%),
+    #f4f5f8;
+}
 .gate.open{display:flex;}
-.gate-card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:24px;width:min(430px,100%);box-shadow:0 18px 50px rgba(0,0,0,.08);}
-.gate-card h2{margin:0 0 4px;font-size:20px;letter-spacing:-.3px;}
-.gate-card .g-sub{font-size:13px;color:var(--muted);margin-bottom:18px;line-height:1.5;}
-.gate-tabs{display:flex;background:#f1f2f5;border-radius:10px;padding:3px;gap:2px;margin-bottom:16px;}
-.gate-tabs button{flex:1;border:none;background:none;padding:8px;border-radius:8px;font-size:13px;cursor:pointer;color:var(--ink2);font-weight:500;}
-.gate-tabs button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.09);}
-.gate-card .btn-primary{width:100%;padding:11px;font-size:14px;}
-.gate-msg{font-size:12.5px;padding:9px 11px;border-radius:9px;margin-bottom:14px;line-height:1.45;display:none;}
+.gate-card{
+  background:#fff;border:1px solid rgba(20,22,26,.07);border-radius:20px;
+  padding:32px 30px;width:min(420px,100%);
+  box-shadow:0 1px 2px rgba(16,20,26,.04), 0 12px 28px rgba(16,20,26,.07), 0 40px 80px rgba(16,20,26,.06);
+}
+.gate-card h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-.5px;}
+.gate-card .g-sub{font-size:13.5px;color:var(--muted);margin-bottom:22px;line-height:1.55;}
+.gate-tabs{display:flex;background:#f1f2f5;border-radius:11px;padding:4px;gap:3px;margin-bottom:20px;}
+.gate-tabs button{
+  flex:1;border:none;background:none;padding:9px;border-radius:8px;font-size:13px;
+  cursor:pointer;color:var(--ink2);font-weight:600;transition:background .12s,color .12s;
+}
+.gate-tabs button:hover{color:var(--ink);}
+.gate-tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(16,20,26,.12);}
+.gate-card .f-row{margin-bottom:16px;}
+.gate-card .f-row label{font-size:12.5px;font-weight:600;color:var(--ink2);margin-bottom:7px;letter-spacing:.1px;}
+.gate-card input{
+  width:100%;padding:12px 14px;font-size:14.5px;
+  border:1px solid #dfe2e7;border-radius:11px;background:#fbfbfc;color:var(--ink);
+  transition:border-color .12s, background .12s, box-shadow .12s;
+  -webkit-appearance:none;appearance:none;
+}
+.gate-card input::placeholder{color:#aeb3ba;}
+.gate-card input:hover{background:#fff;border-color:#cfd4db;}
+.gate-card input:focus{
+  outline:none;background:#fff;border-color:var(--accent);
+  box-shadow:0 0 0 4px rgba(255,59,48,.13);
+}
+.gate-card .btn-primary{
+  width:100%;padding:13px;font-size:14.5px;font-weight:600;border-radius:11px;margin-top:4px;
+  box-shadow:0 2px 8px rgba(255,59,48,.28);transition:transform .08s, box-shadow .12s, background .12s;
+}
+.gate-card .btn-primary:hover{box-shadow:0 4px 14px rgba(255,59,48,.34);}
+.gate-card .btn-primary:active{transform:translateY(1px);}
+.gate-card .btn{border-radius:11px;}
+.gate-msg{font-size:12.5px;padding:11px 13px;border-radius:10px;margin-bottom:16px;line-height:1.5;display:none;}
 .gate-msg.show{display:block;}
 .gate-msg.err{background:var(--redbg);color:#b8271e;}
 .gate-msg.ok{background:var(--greenbg);color:#0e6b3c;}
-.gate-alt{font-size:12.5px;color:var(--muted);text-align:center;margin-top:14px;}
+.gate-alt{font-size:12.5px;color:var(--muted);text-align:center;margin-top:16px;}
 .gate-alt a{color:var(--accent);cursor:pointer;text-decoration:none;font-weight:600;}
-.gate-or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:11.5px;margin:18px 0;}
+.gate-alt a:hover{text-decoration:underline;}
+.gate-or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:11.5px;margin:22px 0 18px;text-transform:uppercase;letter-spacing:.6px;}
 .gate-or:before,.gate-or:after{content:'';flex:1;height:1px;background:var(--border);}
-
+.gate-brand{display:flex;align-items:center;gap:10px;margin-bottom:18px;}
+.gate-brand .gb-mark{
+  width:34px;height:34px;border-radius:10px;flex:none;
+  background:linear-gradient(135deg,var(--accent),#ff7a52);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:15px;
+  box-shadow:0 3px 10px rgba(255,59,48,.3);
+}
 /* ---------- account chip + sync ---------- */
 .acct{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .acct .who{font-size:12px;color:var(--muted);line-height:1.3;}
@@ -1857,7 +1899,8 @@ function showAuth(mode){
   authMode = mode || authMode;
   var inviting = pendingInvite();
   gate(
-    '<h2>Capacity Calendar</h2>'
+    '<div class="gate-brand"><div class="gb-mark">C</div></div>'
+    + '<h2>Capacity Calendar</h2>'
     + '<div class="g-sub">'
       + (inviting
           ? 'You were invited to join a team. Sign in or create an account and you will be added automatically.'
@@ -1937,7 +1980,8 @@ function loadCompanies(){
 }
 function showCompanyGate(){
   gate(
-    '<h2>Set up your company</h2>'
+    '<div class="gate-brand"><div class="gb-mark">C</div></div>'
+    + '<h2>Set up your company</h2>'
     + '<div class="g-sub">Start a calendar for your business, or join one you were invited to.</div>'
     + '<div class="gate-msg" id="gateMsg"></div>'
     + '<div class="f-row"><label>Company name</label><input type="text" id="coName" placeholder="Maids &amp; More"></div>'
