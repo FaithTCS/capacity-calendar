@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Capacity Calendar</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* =====================================================================
+   PASTE YOUR TWO SUPABASE VALUES HERE
+   Supabase dashboard -> Project Settings -> API
+   ===================================================================== */
+var SUPABASE_URL      = 'PASTE_YOUR_PROJECT_URL_HERE';
+var SUPABASE_ANON_KEY = 'PASTE_YOUR_ANON_PUBLIC_KEY_HERE';
+</script>
 <style>
 :root{
   --accent:#FF3B30;
@@ -376,6 +385,44 @@ input,select,textarea{font-family:inherit;font-size:14px;}
 .slot-edit input[type=text]{flex:1;min-width:120px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;}
 .slot-edit .dash{color:var(--muted);font-size:12.5px;flex:none;}
 
+
+/* ---------- sign in gate ---------- */
+.gate{position:fixed;inset:0;background:var(--bg);z-index:3000;display:none;align-items:center;justify-content:center;padding:18px;overflow-y:auto;}
+.gate.open{display:flex;}
+.gate-card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:24px;width:min(430px,100%);box-shadow:0 18px 50px rgba(0,0,0,.08);}
+.gate-card h2{margin:0 0 4px;font-size:20px;letter-spacing:-.3px;}
+.gate-card .g-sub{font-size:13px;color:var(--muted);margin-bottom:18px;line-height:1.5;}
+.gate-tabs{display:flex;background:#f1f2f5;border-radius:10px;padding:3px;gap:2px;margin-bottom:16px;}
+.gate-tabs button{flex:1;border:none;background:none;padding:8px;border-radius:8px;font-size:13px;cursor:pointer;color:var(--ink2);font-weight:500;}
+.gate-tabs button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.09);}
+.gate-card .btn-primary{width:100%;padding:11px;font-size:14px;}
+.gate-msg{font-size:12.5px;padding:9px 11px;border-radius:9px;margin-bottom:14px;line-height:1.45;display:none;}
+.gate-msg.show{display:block;}
+.gate-msg.err{background:var(--redbg);color:#b8271e;}
+.gate-msg.ok{background:var(--greenbg);color:#0e6b3c;}
+.gate-alt{font-size:12.5px;color:var(--muted);text-align:center;margin-top:14px;}
+.gate-alt a{color:var(--accent);cursor:pointer;text-decoration:none;font-weight:600;}
+.gate-or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:11.5px;margin:18px 0;}
+.gate-or:before,.gate-or:after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ---------- account chip + sync ---------- */
+.acct{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.acct .who{font-size:12px;color:var(--muted);line-height:1.3;}
+.acct .who b{display:block;color:var(--ink);font-size:13px;font-weight:700;}
+.sync{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:5px;white-space:nowrap;}
+.sync i{width:7px;height:7px;border-radius:50%;background:var(--green);display:block;}
+.sync.saving i{background:var(--amber);}
+.sync.err i{background:#c22;}
+
+.mem-row{display:flex;align-items:center;gap:10px;padding:10px 11px;border:1px solid var(--border);border-radius:10px;margin-bottom:7px;}
+.mem-row .m-main{flex:1;min-width:0;}
+.mem-row .m-e{font-size:13px;font-weight:600;word-break:break-all;}
+.mem-row .m-r{font-size:11.5px;color:var(--muted);margin-top:1px;}
+.code-box{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:#f7f8fa;border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:10px;
+}
+.code-box .cb-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:19px;font-weight:700;letter-spacing:2px;}
 .toast{
   position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
   background:#1c1f24;color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;z-index:2000;
@@ -423,6 +470,12 @@ input,select,textarea{font-family:inherit;font-size:14px;}
       <button class="btn" onclick="openTimeOff(null)">Add time off</button>
       <button class="btn" onclick="openJob(null)">Add job</button>
       <button class="btn" onclick="openData()">Backup</button>
+      <button class="btn" onclick="openTeam()">Team</button>
+    </div>
+    <div class="acct">
+      <div class="sync" id="syncDot"><i></i><span id="syncTxt">Saved</span></div>
+      <div class="who"><b id="acctCo">&nbsp;</b><span id="acctEmail"></span></div>
+      <button class="btn btn-sm" onclick="signOut()">Sign out</button>
     </div>
   </div>
 
@@ -430,7 +483,7 @@ input,select,textarea{font-family:inherit;font-size:14px;}
     <div class="su-main">
       <b>Set this up for your company.</b>
       Add your locations, the max booking hours you can take each weekday, and the time windows you book into.
-      Everything you enter stays in this browser. Nothing is uploaded anywhere.
+      Everyone you invite to this company sees the same calendar.
     </div>
     <button class="btn btn-primary" onclick="openCapacity()">Add your first location</button>
   </div>
@@ -483,6 +536,10 @@ input,select,textarea{font-family:inherit;font-size:14px;}
   </div>
 </div>
 
+<div class="gate" id="gate">
+  <div class="gate-card" id="gateCard"></div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -495,8 +552,6 @@ var MON = ['January','February','March','April','May','June','July','August','Se
 var DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 var DOWFULL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 var WINDOW_DAYS = 90;
-var STORE_KEY = 'capacity_calendar_v9';
-var OLD_V4 = 'capacity_calendar_v4';
 
 /* ---------- helpers ---------- */
 function ymd(d){
@@ -565,27 +620,84 @@ function normalizeLoc(l){
   delete l.capacity;
   return l;
 }
-function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){} }
-function load(){
-  try{
-    var raw = localStorage.getItem(STORE_KEY);
-    if(raw){
-      var p = JSON.parse(raw);
-      if(p && p.locations && p.locations.length){
-        state = { locations:p.locations.map(normalizeLoc), slotHours:p.slotHours||{}, blocked:p.blocked||{}, timeoff:p.timeoff||[], jobs:p.jobs||[] };
-        return true;
-      }
+/* ---------- cloud persistence ---------- */
+var SB = null;                 /* supabase client */
+var session = null;            /* signed in user */
+var companyId = null, companyName = '', myRole = 'member';
+var myCompanies = [];
+var suppressSave = false;      /* true while applying a teammate's update */
+var saveTimer = null, savingNow = false, dirty = false, calChannel = null;
+
+function setSync(kind, txt){
+  var d = document.getElementById('syncDot');
+  var t = document.getElementById('syncTxt');
+  if(!d || !t) return;
+  d.className = 'sync' + (kind ? ' ' + kind : '');
+  t.textContent = txt;
+}
+function save(){
+  if(suppressSave || !SB || !companyId) return;
+  dirty = true;
+  setSync('saving', 'Saving');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(pushState, 600);
+}
+function pushState(){
+  if(!SB || !companyId || savingNow) return;
+  savingNow = true; dirty = false;
+  var payload = {
+    company_id: companyId,
+    data: { locations: state.locations, slotHours: state.slotHours,
+            blocked: state.blocked, timeoff: state.timeoff, jobs: state.jobs },
+    updated_at: new Date().toISOString(),
+    updated_by: session ? session.user.id : null
+  };
+  SB.from('calendars').upsert(payload, { onConflict: 'company_id' }).then(function(res){
+    savingNow = false;
+    if(res.error){
+      setSync('err', 'Not saved');
+      toast('Could not save: ' + res.error.message);
+    } else {
+      setSync('', 'Saved');
+      if(dirty) save();
     }
-    var v4 = localStorage.getItem(OLD_V4);
-    if(v4){
-      var o = JSON.parse(v4);
-      if(o && o.locations && o.locations.length){
-        state = { locations:o.locations.map(normalizeLoc), slotHours:{}, blocked:{}, timeoff:o.timeoff||[], jobs:o.jobs||[] };
-        return true;
-      }
-    }
-  }catch(e){}
-  return false;
+  });
+}
+function applyRemote(d){
+  if(!d) return;
+  suppressSave = true;
+  state = {
+    locations: (d.locations || []).map(normalizeLoc),
+    slotHours: d.slotHours || {},
+    blocked:   d.blocked   || {},
+    timeoff:   d.timeoff   || [],
+    jobs:      d.jobs      || []
+  };
+  render();
+  suppressSave = false;
+}
+function pullState(){
+  return SB.from('calendars').select('data').eq('company_id', companyId).maybeSingle()
+    .then(function(res){
+      if(res.error){ toast('Could not load: ' + res.error.message); return; }
+      if(res.data && res.data.data) applyRemote(res.data.data);
+      else { suppressSave = true; render(); suppressSave = false; }
+      setSync('', 'Saved');
+    });
+}
+function watchCalendar(){
+  if(calChannel){ SB.removeChannel(calChannel); calChannel = null; }
+  calChannel = SB.channel('cal-' + companyId)
+    .on('postgres_changes',
+        { event: '*', schema: 'public', table: 'calendars', filter: 'company_id=eq.' + companyId },
+        function(payload){
+          var row = payload.new;
+          if(!row) return;
+          if(session && row.updated_by === session.user.id) return;  /* our own echo */
+          applyRemote(row.data);
+          toast('Updated by a teammate.');
+        })
+    .subscribe();
 }
 
 /* ---------- location & slot helpers ---------- */
@@ -1612,8 +1724,8 @@ function openData(){
     + Object.keys(state.slotHours).length+' day entries.</div></div>'
 
     + '<div class="f-row"><label>Where it lives</label>'
-    + '<div class="hint" style="margin-top:0;">Everything is stored in this browser on this device only. Nothing is uploaded, and nobody else can see it. '
-    + 'Clearing your browser data wipes it, so download a backup now and then.</div></div>'
+    + '<div class="hint" style="margin-top:0;">Everything is saved to your company account, so everyone you invite sees the same numbers on any device. '
+    + 'A downloaded backup is still worth keeping.</div></div>'
 
     + '<div class="f-row"><label>Backup and restore</label>'
     + '<div class="presets">'
@@ -1691,12 +1803,11 @@ function loadSetupFromLink(){
   try{
     var setup = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
     if(!setup || !setup.locations) return false;
-    var existing = null;
-    try{ existing = localStorage.getItem(STORE_KEY); }catch(e){}
-    if(existing && !confirm('This link has a calendar setup in it. Load it and replace what you already have on this device?')) return false;
+    if(state.locations.length &&
+       !confirm('This link has a calendar setup in it. Load it and replace what this company already has?')) return false;
     state = { locations: setup.locations.map(normalizeLoc), slotHours:{}, blocked:{}, timeoff:[], jobs:[] };
-    save();
     try{ history.replaceState(null, '', location.pathname); }catch(e){}
+    render();
     return true;
   }catch(e){ return false; }
 }
@@ -1716,9 +1827,249 @@ function resetAll(){
   closeModal(); render(); toast('Cleared. Add your first location to begin.');
 }
 
+/* =====================================================================
+   Accounts, companies, invitations
+   ===================================================================== */
+
+function gate(html){
+  document.getElementById('gateCard').innerHTML = html;
+  document.getElementById('gate').classList.add('open');
+}
+function closeGate(){ document.getElementById('gate').classList.remove('open'); }
+function gateMsg(kind, txt){
+  var el = document.getElementById('gateMsg');
+  if(!el) return;
+  el.className = 'gate-msg show ' + kind;
+  el.textContent = txt;
+}
+function pendingInvite(v){
+  try{
+    if(v === undefined) return sessionStorage.getItem('cc_invite') || '';
+    if(v === null) sessionStorage.removeItem('cc_invite');
+    else sessionStorage.setItem('cc_invite', v);
+  }catch(e){}
+  return '';
+}
+
+/* ---------- sign in / create account ---------- */
+var authMode = 'in';
+function showAuth(mode){
+  authMode = mode || authMode;
+  var inviting = pendingInvite();
+  gate(
+    '<h2>Capacity Calendar</h2>'
+    + '<div class="g-sub">'
+      + (inviting
+          ? 'You were invited to join a team. Sign in or create an account and you will be added automatically.'
+          : 'One shared calendar for your company. Sign in, or create an account to start one.')
+    + '</div>'
+    + '<div class="gate-tabs">'
+      + '<button class="'+(authMode==='in'?'on':'')+'" onclick="showAuth(\'in\')">Sign in</button>'
+      + '<button class="'+(authMode==='up'?'on':'')+'" onclick="showAuth(\'up\')">Create account</button>'
+    + '</div>'
+    + '<div class="gate-msg" id="gateMsg"></div>'
+    + '<div class="f-row"><label>Email</label><input type="email" id="auEmail" autocomplete="email" placeholder="you@company.com"></div>'
+    + '<div class="f-row"><label>Password</label><input type="password" id="auPass" autocomplete="'+(authMode==='in'?'current-password':'new-password')+'" placeholder="At least 6 characters"></div>'
+    + '<button class="btn btn-primary" onclick="doAuth()">'+(authMode==='in'?'Sign in':'Create account')+'</button>'
+    + (authMode==='in' ? '<div class="gate-alt"><a onclick="doReset()">Forgot your password?</a></div>' : '')
+  );
+  var e = document.getElementById('auEmail');
+  if(e) e.addEventListener('keydown', function(ev){ if(ev.key === 'Enter') doAuth(); });
+  var pw = document.getElementById('auPass');
+  if(pw) pw.addEventListener('keydown', function(ev){ if(ev.key === 'Enter') doAuth(); });
+}
+function doAuth(){
+  var email = (document.getElementById('auEmail').value || '').trim();
+  var pass = document.getElementById('auPass').value || '';
+  if(!email || !pass){ gateMsg('err', 'Enter your email and a password.'); return; }
+  gateMsg('ok', 'Working…');
+  var call = authMode === 'in'
+    ? SB.auth.signInWithPassword({ email: email, password: pass })
+    : SB.auth.signUp({ email: email, password: pass });
+  call.then(function(res){
+    if(res.error){ gateMsg('err', res.error.message); return; }
+    if(!res.data.session){
+      gateMsg('ok', 'Check your email to confirm the account, then come back and sign in.');
+      return;
+    }
+    session = res.data.session;
+    afterSignIn();
+  });
+}
+function doReset(){
+  var email = (document.getElementById('auEmail').value || '').trim();
+  if(!email){ gateMsg('err', 'Type your email first, then click again.'); return; }
+  SB.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })
+    .then(function(res){
+      if(res.error) gateMsg('err', res.error.message);
+      else gateMsg('ok', 'Password reset link sent to ' + email + '.');
+    });
+}
+function signOut(){
+  SB.auth.signOut().then(function(){
+    session = null; companyId = null;
+    state = { locations:[], slotHours:{}, blocked:{}, timeoff:[], jobs:[] };
+    if(calChannel){ SB.removeChannel(calChannel); calChannel = null; }
+    showAuth('in');
+  });
+}
+
+/* ---------- pick or start a company ---------- */
+function afterSignIn(){
+  var code = pendingInvite();
+  if(code){
+    SB.rpc('accept_invite', { p_code: code }).then(function(res){
+      pendingInvite(null);
+      if(res.error) toast(res.error.message);
+      loadCompanies();
+    });
+    return;
+  }
+  loadCompanies();
+}
+function loadCompanies(){
+  SB.rpc('my_companies').then(function(res){
+    if(res.error){ gate('<h2>Something went wrong</h2><div class="g-sub">'+esc(res.error.message)+'</div>'); return; }
+    myCompanies = res.data || [];
+    if(!myCompanies.length){ showCompanyGate(); return; }
+    useCompany(myCompanies[0]);
+  });
+}
+function showCompanyGate(){
+  gate(
+    '<h2>Set up your company</h2>'
+    + '<div class="g-sub">Start a calendar for your business, or join one you were invited to.</div>'
+    + '<div class="gate-msg" id="gateMsg"></div>'
+    + '<div class="f-row"><label>Company name</label><input type="text" id="coName" placeholder="Maids &amp; More"></div>'
+    + '<button class="btn btn-primary" onclick="doCreateCompany()">Create my calendar</button>'
+    + '<div class="gate-or">or</div>'
+    + '<div class="f-row"><label>Invite code from a coworker</label><input type="text" id="joinCode" placeholder="ABCD1234" style="text-transform:uppercase"></div>'
+    + '<button class="btn" style="width:100%;padding:11px;" onclick="doJoin()">Join that company</button>'
+    + '<div class="gate-alt"><a onclick="signOut()">Sign out</a></div>'
+  );
+}
+function doCreateCompany(){
+  var name = (document.getElementById('coName').value || '').trim();
+  if(!name){ gateMsg('err', 'Give your company a name.'); return; }
+  gateMsg('ok', 'Creating…');
+  SB.rpc('create_company', { p_name: name }).then(function(res){
+    if(res.error){ gateMsg('err', res.error.message); return; }
+    loadCompanies();
+  });
+}
+function doJoin(){
+  var code = (document.getElementById('joinCode').value || '').trim().toUpperCase();
+  if(!code){ gateMsg('err', 'Paste the code your coworker sent you.'); return; }
+  gateMsg('ok', 'Joining…');
+  SB.rpc('accept_invite', { p_code: code }).then(function(res){
+    if(res.error){ gateMsg('err', res.error.message); return; }
+    loadCompanies();
+  });
+}
+function useCompany(c){
+  companyId = c.id; companyName = c.name; myRole = c.role;
+  document.getElementById('acctCo').textContent = c.name;
+  document.getElementById('acctEmail').textContent = session.user.email;
+  closeGate();
+  setSync('saving', 'Loading');
+  pullState().then(function(){
+    watchCalendar();
+    loadSetupFromLink();
+  });
+}
+
+/* ---------- team ---------- */
+function openTeam(){
+  var body = '<div class="f-row"><label>Company</label>'
+    + '<div class="hint" style="margin-top:0;">'+esc(companyName)+' \u00b7 you are signed in as '+esc(session.user.email)+' ('+esc(myRole)+')</div></div>'
+    + (myCompanies.length > 1
+        ? '<div class="f-row"><label>Switch company</label><select id="coSwitch" onchange="switchCompany(this.value)">'
+          + myCompanies.map(function(c){ return '<option value="'+c.id+'"'+(c.id===companyId?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')
+          + '</select></div>'
+        : '')
+    + (myRole === 'owner'
+        ? '<div class="f-row"><label>Invite someone</label>'
+          + '<div class="presets"><button class="preset" onclick="makeInvite()">Create an invite code</button></div>'
+          + '<div class="hint">They can sign up with any email. The code adds them to this calendar.</div>'
+          + '<div id="inviteOut"></div></div>'
+        : '')
+    + '<div class="f-row"><label>People with access</label><div id="memList"><div class="empty">Loading…</div></div></div>';
+  var foot = '<span></span><div class="right"><button class="btn btn-primary" onclick="closeModal()">Done</button></div>';
+  openModal('Team', body, foot);
+  loadMembers();
+}
+function loadMembers(){
+  SB.from('company_members').select('user_id,email,role').eq('company_id', companyId).then(function(res){
+    var el = document.getElementById('memList');
+    if(!el) return;
+    if(res.error){ el.innerHTML = '<div class="empty">'+esc(res.error.message)+'</div>'; return; }
+    var rows = res.data || [];
+    el.innerHTML = rows.map(function(m){
+      var me = session.user.id === m.user_id;
+      return '<div class="mem-row"><div class="m-main">'
+        + '<div class="m-e">'+esc(m.email || 'unknown')+(me ? ' (you)' : '')+'</div>'
+        + '<div class="m-r">'+esc(m.role)+'</div></div>'
+        + (myRole === 'owner' && !me
+            ? '<button class="btn btn-sm btn-danger" onclick="removeMember(\''+m.user_id+'\')">Remove</button>' : '')
+        + '</div>';
+    }).join('') || '<div class="empty">Nobody yet.</div>';
+  });
+}
+function removeMember(uid){
+  if(!confirm('Remove this person from the calendar?')) return;
+  SB.rpc('remove_member', { p_company: companyId, p_user: uid }).then(function(res){
+    if(res.error) toast(res.error.message);
+    else { toast('Removed.'); loadMembers(); }
+  });
+}
+function makeInvite(){
+  SB.rpc('create_invite', { p_company: companyId, p_email: '' }).then(function(res){
+    if(res.error){ toast(res.error.message); return; }
+    var code = res.data;
+    var link = location.origin + location.pathname + '?invite=' + code;
+    var out = document.getElementById('inviteOut');
+    if(!out) return;
+    out.innerHTML = '<div class="code-box" style="margin-top:10px;">'
+      + '<span class="cb-code">'+esc(code)+'</span>'
+      + '<button class="btn btn-sm" onclick="copyText(\''+link+'\')">Copy invite link</button></div>'
+      + '<div class="hint">Send them the link, or just the code to type in themselves.</div>';
+  });
+}
+function switchCompany(id){
+  for(var i=0;i<myCompanies.length;i++){
+    if(myCompanies[i].id === id){ useCompany(myCompanies[i]); closeModal(); return; }
+  }
+}
+function copyText(txt){
+  var ta = document.createElement('textarea');
+  ta.value = txt; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); toast('Copied.'); }catch(e){ toast('Could not copy.'); }
+  ta.remove();
+}
+
 /* ---------- boot ---------- */
-if(!loadSetupFromLink()) load();
-render();
+(function boot(){
+  var q = String(location.search || '').match(/[?&]invite=([A-Za-z0-9]+)/);
+  if(q){
+    pendingInvite(q[1].toUpperCase());
+    try{ history.replaceState(null, '', location.pathname); }catch(e){}
+  }
+  if(!window.supabase || SUPABASE_URL.indexOf('PASTE') === 0){
+    gate('<h2>Almost there</h2><div class="g-sub">Open this file and paste your Supabase project URL and anon key into the two lines at the top, then reload.</div>');
+    return;
+  }
+  SB = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  suppressSave = true; render(); suppressSave = false;
+  SB.auth.getSession().then(function(res){
+    session = res.data.session;
+    if(session) afterSignIn();
+    else showAuth('in');
+  });
+  SB.auth.onAuthStateChange(function(evt, sess){
+    if(evt === 'SIGNED_OUT'){ session = null; showAuth('in'); }
+  });
+})();
 </script>
 </body>
 </html>
