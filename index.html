@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capacity Calendar</title>
+<style>
+:root{
+  --accent:#FF3B30;
+  --ink:#151515;
+  --ink2:#5b5f66;
+  --muted:#8b9098;
+  --border:#e4e6ea;
+  --bg:#f5f6f8;
+  --card:#ffffff;
+  --green:#12874a;
+  --greenbg:#e9f7ef;
+  --blue:#1f5fd0;
+  --amber:#a86400;
+  --amberbg:#fdf3e2;
+  --redbg:#fdeceb;
+  --radius:12px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg); color:var(--ink); font-size:14px; -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;}
+input,select,textarea{font-family:inherit;font-size:14px;}
+
+.wrap{max-width:1440px;margin:0 auto;padding:18px;}
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:12px 16px;margin-bottom:14px;
+}
+.brand{display:flex;align-items:baseline;gap:10px;}
+.brand h1{font-size:17px;margin:0;font-weight:700;letter-spacing:-.2px;}
+.brand .sub{font-size:12px;color:var(--muted);}
+.tb-actions{display:flex;gap:8px;flex-wrap:wrap;}
+
+.seg{display:inline-flex;background:#f1f2f5;border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap;}
+.seg button{
+  border:none;background:none;padding:7px 13px;font-size:13px;border-radius:8px;
+  cursor:pointer;color:var(--ink2);font-weight:500;white-space:nowrap;
+}
+.seg button:hover{color:var(--ink);}
+.seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.09);}
+
+.btn{
+  border:1px solid var(--border);background:#fff;border-radius:9px;padding:8px 13px;
+  font-size:13px;cursor:pointer;color:var(--ink);font-weight:500;white-space:nowrap;
+}
+.btn:hover{background:#f7f8fa;}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;}
+.btn-primary:hover{background:#e63229;}
+.btn-icon{width:34px;height:34px;padding:0;font-size:16px;line-height:1;display:inline-flex;align-items:center;justify-content:center;}
+.btn-sm{padding:5px 9px;font-size:12px;border-radius:7px;}
+.btn-danger{color:#c22;border-color:#f1cdcb;}
+.btn-danger:hover{background:var(--redbg);}
+
+.metrics{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+.metric{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:11px 15px;min-width:150px;flex:1 1 150px;
+}
+.metric .m-lab{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:600;}
+.metric .m-val{font-size:21px;font-weight:700;margin-top:3px;letter-spacing:-.4px;}
+.metric .m-sub{font-size:11.5px;color:var(--muted);margin-top:2px;}
+.mnote{font-size:11.5px;color:var(--muted);margin:-6px 0 12px 2px;}
+
+.setup{
+  background:#fff8e8;border:1px solid #f0dcb4;border-radius:var(--radius);
+  padding:14px 16px;margin-bottom:14px;font-size:13px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  line-height:1.5;
+}
+.setup .su-main{flex:1;min-width:240px;}
+.setup b{display:block;font-size:14px;margin-bottom:2px;}
+
+.cal{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.cal-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 14px;border-bottom:1px solid var(--border);flex-wrap:wrap;
+}
+.cal-title{font-size:17px;font-weight:700;letter-spacing:-.3px;}
+.cal-title small{display:block;font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:0;margin-top:2px;}
+.cal-nav{display:flex;align-items:center;gap:7px;}
+.window-note{font-size:11.5px;color:var(--muted);}
+
+.dow-row{display:grid;grid-template-columns:repeat(7,1fr);background:#fafbfc;border-bottom:1px solid var(--border);}
+.dow{padding:8px 6px;text-align:center;font-size:11px;font-weight:700;color:var(--ink2);letter-spacing:.6px;}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);}
+.cell{
+  border-right:1px solid var(--border);border-bottom:1px solid var(--border);
+  min-height:118px;padding:6px 8px 8px;cursor:pointer;position:relative;background:#fff;
+  display:flex;flex-direction:column;gap:5px;
+}
+.grid.with-slots .cell{min-height:172px;}
+.cell:nth-child(7n){border-right:none;}
+.cell:hover{background:#fbfcfd;}
+.cell.out{background:#fafafa;color:#c3c6cb;cursor:default;}
+.cell.out:hover{background:#fafafa;}
+.cell.locked{background:#f7f7f8;cursor:default;}
+.cell.locked:hover{background:#f7f7f8;}
+.cell.today{box-shadow:inset 0 0 0 2px var(--accent);}
+.cell.selected{background:#fff7f6;}
+.c-date{font-size:12.5px;font-weight:700;color:var(--ink2);}
+.cell.out .c-date{color:#c3c6cb;font-weight:500;}
+.cell.today .c-date{color:var(--accent);}
+.c-dim{opacity:.4;}
+
+.bar{height:6px;border-radius:3px;background:#e9ebef;overflow:hidden;display:flex;}
+.bar i{display:block;height:100%;}
+.bar .b-sched{background:var(--blue);}
+.bar .b-off{background:#c9ced6;}
+
+.c-lines{display:flex;flex-direction:column;gap:1px;}
+.c-line{font-size:11.5px;display:flex;justify-content:space-between;gap:6px;line-height:1.4;}
+.c-line b{font-weight:700;}
+.c-avail{color:var(--green);}
+.c-tot{color:var(--muted);}
+.c-bkd{color:var(--blue);}
+.c-rem{color:var(--green);font-size:12.5px;}
+.c-rem b{font-size:13px;}
+.c-rem.low{color:var(--amber);}
+.c-rem.none{color:#c22;}
+.c-avail.low{color:var(--amber);}
+.c-avail.none{color:#c22;}
+.c-sched{color:var(--blue);}
+.c-off{color:var(--ink2);}
+.c-closed{font-size:11.5px;color:var(--muted);font-style:italic;}
+.c-blocked{
+  background:#3a3f46;color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.6px;
+  text-align:center;padding:3px 4px;border-radius:5px;
+}
+.c-blocknote{font-size:10px;color:var(--muted);text-align:center;line-height:1.3;}
+.cell.isblocked{background:repeating-linear-gradient(135deg,#fafbfc,#fafbfc 6px,#f1f2f4 6px,#f1f2f4 12px);}
+.cell.isblocked:hover{background:repeating-linear-gradient(135deg,#f7f8fa,#f7f8fa 6px,#eceef1 6px,#eceef1 12px);}
+.c-booked{
+  background:#f9483d;color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.6px;
+  text-align:center;padding:3px 4px;border-radius:5px;
+}
+
+.c-slots{display:flex;flex-direction:column;gap:2px;margin-top:1px;}
+.c-slot{
+  display:flex;justify-content:space-between;gap:5px;align-items:center;
+  font-size:10px;line-height:1.3;padding:2px 4px;border-radius:4px;background:#f4f5f7;color:#4a4f57;
+}
+.c-slot b{font-weight:700;}
+.c-slot.ok{background:var(--greenbg);color:#0e6b3c;}
+.c-slot.low{background:var(--amberbg);color:#8a5200;}
+.c-slot.zero{background:#f9483d;color:#fff;}
+.c-slot.na{background:#fafbfc;color:#b6bbc2;}
+.c-slot.free{background:#f4f5f7;color:#6b7079;}
+.c-slot.bkd{background:var(--bluebg,#e9f0fd);color:#17458f;}
+.c-slot.openmark{background:var(--greenbg);color:#0e6b3c;}
+.c-slot i{font-style:normal;opacity:.75;}
+
+.c-split{font-size:10px;color:var(--muted);line-height:1.45;border-top:1px dashed #e9ebef;padding-top:3px;margin-top:1px;}
+.c-split span{display:flex;justify-content:space-between;gap:5px;}
+.c-split em{font-style:normal;font-weight:700;color:var(--ink2);}
+.c-split em.m-booked{color:#c22;}
+.c-split em.m-open{color:var(--green);}
+.c-split em.m-limited{color:var(--ink2);}
+.c-split em.m-closed{color:#b6bbc2;}
+.c-full{
+  align-self:flex-start;font-size:9.5px;font-weight:700;letter-spacing:.4px;
+  background:var(--redbg);color:#b8271e;padding:1px 5px;border-radius:4px;margin-top:auto;
+}
+
+.tag{
+  font-size:9.5px;font-weight:700;letter-spacing:.4px;background:#eef0f3;color:#4a4f57;
+  padding:2px 5px;border-radius:4px;white-space:nowrap;
+}
+
+.scrim{position:fixed;inset:0;background:rgba(15,18,22,.38);z-index:900;display:none;}
+.scrim.open{display:block;}
+.drawer{
+  position:fixed;top:0;right:0;height:100%;width:min(440px,100%);background:#fff;z-index:901;
+  transform:translateX(100%);transition:transform .2s ease;display:flex;flex-direction:column;
+  box-shadow:-8px 0 34px rgba(0,0,0,.12);
+}
+.drawer.open{transform:translateX(0);}
+.dr-head{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.dr-head h2{margin:0;font-size:16px;font-weight:700;letter-spacing:-.2px;}
+.dr-head .dh-sub{font-size:12px;color:var(--muted);margin-top:3px;}
+.dr-nav{display:flex;align-items:center;gap:6px;flex:none;}
+.dr-nav .btn-icon{width:30px;height:30px;font-size:15px;}
+.dr-body{padding:14px 16px 26px;overflow-y:auto;flex:1;}
+.dr-foot{padding:11px 16px;border-top:1px solid var(--border);display:flex;gap:8px;}
+.dr-foot .btn{flex:1;text-align:center;}
+.dr-foot .blk-on{background:#3a3f46;border-color:#3a3f46;color:#fff;font-weight:600;}
+
+.sum3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px;}
+.sum2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:6px;}
+.sum2 div{border:1px solid var(--border);border-radius:10px;padding:9px 10px;text-align:center;}
+.sum2 .s-lab{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:700;}
+.sum2 .s-val{font-size:19px;font-weight:700;margin-top:2px;}
+.sum2 .s-cap{background:#fafbfc;}
+.sum2 .s-av .s-val{color:var(--green);}
+.sum2 .s-bk{background:#f9483d;border-color:#f9483d;}
+.sum2 .s-bl{background:#3a3f46;border-color:#3a3f46;}
+.sum2 .s-bl .s-lab{color:rgba(255,255,255,.8);}
+.sum2 .s-bl .s-val{color:#fff;}
+.blocked-box{
+  border:1px solid #d9dde2;border-radius:11px;padding:11px 12px;margin-bottom:8px;
+  background:repeating-linear-gradient(135deg,#fafbfc,#fafbfc 6px,#f1f2f4 6px,#f1f2f4 12px);
+}
+.blocked-box .bb-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;}
+.blocked-box .bb-top b{font-size:13.5px;color:#3a3f46;letter-spacing:.3px;}
+.blocked-box .bb-note{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:9px;background:#fff;}
+.r-h.m-blocked{color:#3a3f46;}
+.c-split em.m-blocked{color:#6b7079;}
+.mx.m-blocked{color:#3a3f46;}
+.sum2 .s-bk .s-lab{color:rgba(255,255,255,.85);}
+.sum2 .s-bk .s-val{color:#fff;}
+.sum3 div{border:1px solid var(--border);border-radius:10px;padding:9px 10px;text-align:center;}
+.sum3 .s-lab{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:700;}
+.sum3 .s-val{font-size:18px;font-weight:700;margin-top:2px;}
+.sum3 .s-cap{background:#fafbfc;}
+.sum3 .s-sch .s-val{color:var(--blue);}
+.sum3 .s-av .s-val{color:var(--green);}
+.eq{font-size:11.5px;color:var(--muted);text-align:center;margin-bottom:16px;line-height:1.5;}
+
+.sec-h{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:700;margin:18px 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.sub-h{font-size:12px;font-weight:700;color:var(--ink2);margin:12px 0 6px;display:flex;justify-content:space-between;gap:8px;}
+.row{
+  border:1px solid var(--border);border-radius:10px;padding:9px 10px;margin-bottom:7px;
+  display:flex;align-items:center;gap:9px;
+}
+.row .pencil{border:none;background:none;cursor:pointer;font-size:14px;color:var(--muted);padding:0 2px;line-height:1;}
+.row .pencil:hover{color:var(--ink);}
+.row .r-main{flex:1;min-width:0;}
+.row .r-t{font-size:13px;font-weight:600;}
+.row .r-s{font-size:11.5px;color:var(--muted);margin-top:1px;}
+.row .r-h{font-size:12.5px;font-weight:700;white-space:nowrap;}
+.row .r-h.neg{color:#8b9098;}
+.row .r-h.pos{color:var(--blue);}
+.row .r-h.m-booked{color:#c22;}
+.row .r-h.m-open{color:var(--green);}
+.row .r-h.m-limited{color:var(--ink);}
+.row .r-h.m-closed{color:#b6bbc2;}
+.row.brow{cursor:pointer;}
+.row.brow:hover{background:#fbfcfd;}
+.empty{font-size:12.5px;color:var(--muted);padding:6px 2px;}
+
+/* editable slot rows in the day panel */
+.slot-list{border:1px solid var(--border);border-radius:11px;overflow:hidden;margin-bottom:6px;}
+.slot-line{display:flex;align-items:center;gap:9px;padding:9px 10px;border-bottom:1px solid #f0f1f3;}
+.slot-line:last-child{border-bottom:none;}
+.slot-line .sl-main{flex:1;min-width:0;}
+.slot-line .sl-t{font-size:13px;font-weight:600;}
+.slot-line .sl-s{font-size:11px;color:var(--muted);margin-top:2px;}
+.slot-line .sl-in{
+  width:64px;padding:8px 6px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;font-weight:700;font-size:13.5px;background:#fff;
+}
+.slot-line .sl-in.ok{background:var(--greenbg);color:#0e6b3c;border-color:#bfe4cf;}
+.slot-line .sl-in.low{background:var(--amberbg);color:#8a5200;border-color:#eed9b0;}
+.slot-line .sl-in.zero{background:#f9483d;color:#fff;border-color:#f9483d;}
+.slot-line .sl-in.na{background:#fafbfc;color:#b6bbc2;}
+.slot-line .sl-in.free{background:#fff;color:var(--ink);}
+.slot-line .sl-in.bkd{background:#e9f0fd;color:#17458f;border-color:#c9d6f5;}
+.sg-cell input.bkd{background:#e9f0fd;color:#17458f;border-color:#c9d6f5;}
+.sg-cell input.free{background:#fff;}
+.slot-line .sl-in::placeholder{color:#b6bbc2;font-weight:600;}
+.slot-line .sl-in:focus{outline:2px solid #ffd5d2;border-color:var(--accent);}
+.slot-line .sl-in.txt{font-size:10.5px;letter-spacing:.2px;}
+.sg-cell input.txt{font-size:10.5px;letter-spacing:.2px;}
+.sl-book{flex:none;}
+.sl-book.on{background:#f9483d;border-color:#f9483d;color:#fff;font-weight:700;}
+.sl-book.on:hover{background:#e63229;}
+.sl-marks{display:flex;flex-direction:column;gap:4px;flex:none;}
+.sl-marks .btn{padding:4px 8px;font-size:11px;min-width:58px;text-align:center;}
+.sl-open.on{background:var(--green);border-color:var(--green);color:#fff;font-weight:700;}
+.sl-open.on:hover{background:#0e6b3c;}
+.slot-line .sl-in.openmark{background:var(--greenbg);color:#0e6b3c;border-color:#bfe4cf;}
+.sg-cell input.openmark{background:var(--greenbg);color:#0e6b3c;border-color:#bfe4cf;}
+.slot-line .sl-v{font-size:13.5px;font-weight:700;white-space:nowrap;padding:4px 9px;border-radius:7px;min-width:52px;text-align:center;}
+.sl-v.ok{background:var(--greenbg);color:#0e6b3c;}
+.sl-v.low{background:var(--amberbg);color:#8a5200;}
+.sl-v.zero{background:#f9483d;color:#fff;}
+.sl-v.na{background:#f7f8fa;color:#b6bbc2;}
+.slot-legend{font-size:11px;color:var(--muted);margin:0 0 4px 2px;display:flex;gap:14px;flex-wrap:wrap;}
+
+.mscrim{position:fixed;inset:0;background:rgba(15,18,22,.42);z-index:950;display:none;align-items:center;justify-content:center;padding:16px;}
+.mscrim.open{display:flex;}
+.modal{background:#fff;border-radius:14px;width:min(560px,96vw);max-height:90vh;display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(0,0,0,.28);}
+.modal.wide{width:min(1040px,96vw);}
+.m-head{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.m-head h3{margin:0;font-size:15.5px;font-weight:700;}
+.m-body{padding:16px 18px;overflow-y:auto;}
+.m-foot{padding:12px 18px;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;}
+.m-foot .right{display:flex;gap:8px;margin-left:auto;}
+.x{border:none;background:none;font-size:20px;cursor:pointer;color:var(--muted);line-height:1;padding:0 2px;}
+.x:hover{color:var(--ink);}
+
+.f-row{margin-bottom:14px;}
+.f-row label{display:block;font-size:12px;font-weight:600;color:var(--ink2);margin-bottom:6px;}
+.f-row input[type=text],.f-row input[type=date],.f-row input[type=time],.f-row input[type=number],.f-row select,.f-row textarea{
+  width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:9px;background:#fff;color:var(--ink);
+}
+.f-row input:focus,.f-row select:focus,.f-row textarea:focus{outline:2px solid #ffd5d2;outline-offset:0;border-color:var(--accent);}
+.f-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.presets{display:flex;gap:6px;flex-wrap:wrap;}
+.preset{border:1px solid var(--border);background:#fff;border-radius:8px;padding:7px 11px;font-size:12.5px;cursor:pointer;}
+.preset:hover{background:#f7f8fa;}
+.preset.on{background:#fff1f0;border-color:var(--accent);color:#b8271e;font-weight:600;}
+.hours-pick{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;}
+.hr-btn{border:1px solid var(--border);background:#fff;border-radius:8px;padding:10px 0;font-size:13px;cursor:pointer;font-weight:600;color:var(--ink2);}
+.hr-btn:hover{background:#f7f8fa;}
+.hr-btn.on{background:var(--ink);border-color:var(--ink);color:#fff;}
+.hint{font-size:11.5px;color:var(--muted);margin-top:6px;}
+.calc{
+  background:#f7f8fa;border:1px solid var(--border);border-radius:10px;padding:11px 13px;
+  font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;
+}
+.calc b{font-size:16px;font-weight:700;}
+
+/* weekly slot-hours grid */
+.sg-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+.sg-bar .sg-week{font-weight:700;font-size:14px;}
+.sg-scroll{overflow-x:auto;}
+.sg{min-width:760px;}
+.sg-head,.sg-row{display:grid;grid-template-columns:190px repeat(7,1fr);gap:6px;align-items:center;}
+.sg-head{padding-bottom:7px;border-bottom:1px solid var(--border);margin-bottom:8px;}
+.sg-head .sgh{text-align:center;font-size:11px;font-weight:700;color:var(--ink2);line-height:1.35;}
+.sg-head .sgh span{display:block;font-size:10px;color:var(--muted);font-weight:600;}
+.sg-head .sgh.pastday{opacity:.45;}
+.sg-head .sgh.todaycol{color:var(--accent);}
+.sg-row{margin-bottom:6px;}
+.sg-lab{font-size:12.5px;font-weight:600;line-height:1.3;}
+.sg-lab small{display:block;font-size:10.5px;color:var(--muted);font-weight:500;}
+.sg-cell input{
+  width:100%;padding:8px 4px;border:1px solid var(--border);border-radius:8px;
+  text-align:center;font-weight:700;background:#fff;
+}
+.sg-cell input.ok{background:var(--greenbg);color:#0e6b3c;border-color:#bfe4cf;}
+.sg-cell input.low{background:var(--amberbg);color:#8a5200;border-color:#eed9b0;}
+.sg-cell input.zero{background:#f9483d;color:#fff;border-color:#f9483d;}
+.sg-cell input.na{background:#fafafa;color:#c3c6cb;}
+.sg-cell input::placeholder{color:#b6bbc2;font-weight:600;}
+.sg-cell input:focus{outline:2px solid #ffd5d2;border-color:var(--accent);}
+.sg-maxrow{display:grid;grid-template-columns:190px repeat(7,1fr);gap:6px;align-items:center;margin:2px 0 10px;}
+.sg-maxrow .sg-lab{color:var(--muted);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.5px;}
+.sg-maxrow .mx{text-align:center;font-size:12.5px;font-weight:700;color:var(--ink2);}
+.mx.m-booked{color:#c22;}
+.mx.m-open{color:var(--green);}
+.mx.m-closed{color:#b6bbc2;}
+.sg-row .mx{text-align:center;font-size:12.5px;font-weight:700;}
+.sg-tools{display:flex;gap:5px;justify-content:flex-end;}
+.sg-foot{font-size:11.5px;color:var(--muted);margin-top:12px;line-height:1.6;}
+
+.loc-block{border:1px solid var(--border);border-radius:12px;padding:13px;margin-bottom:11px;}
+.loc-top{display:flex;align-items:center;gap:8px;margin-bottom:11px;}
+.loc-top .abbr{width:70px;text-align:center;font-weight:700;text-transform:uppercase;padding:8px 4px;border:1px solid var(--border);border-radius:9px;}
+.loc-top .lname{flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:9px;font-weight:600;}
+.cap-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;}
+.cap-day{text-align:center;}
+.cap-day label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:5px;letter-spacing:.4px;}
+.cap-day input{width:100%;padding:9px 4px;border:1px solid var(--border);border-radius:9px;text-align:center;font-weight:600;}
+.loc-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:11px 0 4px;flex-wrap:wrap;}
+.loc-week{font-size:12px;color:var(--muted);}
+.loc-week b{color:var(--ink);font-size:13.5px;}
+.blk-lab{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:700;margin:15px 0 7px;}
+
+.slot-edit{
+  display:flex;align-items:center;gap:9px;
+  border:1px solid var(--border);border-radius:10px;padding:9px 10px;margin-bottom:8px;
+}
+.slot-edit input[type=time]{width:112px;padding:8px 9px;border:1px solid var(--border);border-radius:8px;flex:none;}
+.slot-edit input[type=text]{flex:1;min-width:120px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;}
+.slot-edit .dash{color:var(--muted);font-size:12.5px;flex:none;}
+
+.toast{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+  background:#1c1f24;color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;z-index:2000;
+  opacity:0;pointer-events:none;transition:opacity .18s;
+}
+.toast.show{opacity:1;}
+
+@media (max-width:860px){
+  .wrap{padding:10px;}
+  .cell{min-height:96px;padding:5px 6px 6px;}
+  .grid.with-slots .cell{min-height:152px;}
+  .c-line{font-size:10.5px;}
+  .metric{min-width:120px;flex:1 1 120px;}
+  .metric .m-val{font-size:18px;}
+  .hours-pick{grid-template-columns:repeat(4,1fr);}
+  .cap-grid{grid-template-columns:repeat(4,1fr);}
+
+}
+@media (max-width:560px){
+  .cell{min-height:78px;}
+  .grid.with-slots .cell{min-height:120px;}
+  .c-line.c-off,.c-split{display:none;}
+  .c-full{display:none;}
+  .c-slot{font-size:9px;}
+  .brand .sub{display:none;}
+  .seg{width:100%;}
+  .seg button{flex:1;text-align:center;padding:7px 6px;}
+}
+@media (prefers-reduced-motion:reduce){ .drawer{transition:none;} }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand">
+      <h1>Capacity Calendar</h1>
+      <span class="sub" id="brandSub">90-day availability</span>
+    </div>
+    <div class="seg" id="locSeg"></div>
+    <div class="tb-actions">
+      <button class="btn btn-primary" onclick="openSlotGrid()">Slot hours</button>
+      <button class="btn" onclick="openCapacity()">Locations &amp; slots</button>
+      <button class="btn" onclick="openTimeOff(null)">Add time off</button>
+      <button class="btn" onclick="openJob(null)">Add job</button>
+      <button class="btn" onclick="openData()">Backup</button>
+    </div>
+  </div>
+
+  <div class="setup" id="setupNote" style="display:none;">
+    <div class="su-main">
+      <b>Set this up for your company.</b>
+      Add your locations, the max booking hours you can take each weekday, and the time windows you book into.
+      Everything you enter stays in this browser. Nothing is uploaded anywhere.
+    </div>
+    <button class="btn btn-primary" onclick="openCapacity()">Add your first location</button>
+  </div>
+
+  <div class="metrics" id="metrics"></div>
+  <div class="mnote" id="mNote"></div>
+
+  <div class="cal">
+    <div class="cal-head">
+      <div class="cal-title" id="calTitle">—</div>
+      <div class="cal-nav">
+        <button class="btn btn-icon" id="navPrev" onclick="moveMonth(-1)" aria-label="Previous month">&#8249;</button>
+        <button class="btn" onclick="goToday()">Today</button>
+        <button class="btn btn-icon" id="navNext" onclick="moveMonth(1)" aria-label="Next month">&#8250;</button>
+        <span class="window-note" id="windowNote"></span>
+      </div>
+    </div>
+    <div class="dow-row" id="dowRow"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+</div>
+
+<div class="scrim" id="scrim" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer" aria-label="Day detail">
+  <div class="dr-head">
+    <div>
+      <h2 id="drTitle">—</h2>
+      <div class="dh-sub" id="drSub"></div>
+    </div>
+    <div class="dr-nav">
+      <button class="btn btn-icon" onclick="stepDay(-1)" aria-label="Previous day">&#8249;</button>
+      <button class="btn btn-icon" onclick="stepDay(1)" aria-label="Next day">&#8250;</button>
+      <button class="x" onclick="closeDrawer()" aria-label="Close">&times;</button>
+    </div>
+  </div>
+  <div class="dr-body" id="drBody"></div>
+  <div class="dr-foot">
+    <button class="btn" id="blockBtn" onclick="toggleBlockDay(selectedDate)">Block day</button>
+    <button class="btn" onclick="openTimeOff(null, selectedDate)">Time off</button>
+    <button class="btn btn-primary" onclick="openJob(null, selectedDate)">Add job</button>
+  </div>
+</aside>
+
+<div class="mscrim" id="mscrim">
+  <div class="modal" id="modal">
+    <div class="m-head"><h3 id="mTitle">—</h3><button class="x" onclick="closeModal()" aria-label="Close">&times;</button></div>
+    <div class="m-body" id="mBody"></div>
+    <div class="m-foot" id="mFoot"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   Capacity Calendar — standalone.
+   Hours per time slot, editable per date. Multi-location.
+   ============================================================ */
+
+var MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+var DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+var DOWFULL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+var WINDOW_DAYS = 90;
+var STORE_KEY = 'capacity_calendar_v9';
+var OLD_V4 = 'capacity_calendar_v4';
+
+/* ---------- helpers ---------- */
+function ymd(d){
+  var m = d.getMonth()+1, day = d.getDate();
+  return d.getFullYear() + '-' + (m<10?'0':'') + m + '-' + (day<10?'0':'') + day;
+}
+function parseYmd(s){ var p = s.split('-'); return new Date(+p[0], +p[1]-1, +p[2]); }
+function addDays(d,n){ var x = new Date(d); x.setDate(x.getDate()+n); return x; }
+function startOfDay(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function longDate(d){ return DOWFULL[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear(); }
+function toMin(t){ if(!t) return 0; var p = t.split(':'); return (+p[0])*60 + (+p[1]); }
+function clockLabel(t){
+  var m = toMin(t), h = Math.floor(m/60), mm = m%60;
+  var ap = h>=12 ? 'pm' : 'am', hh = h%12; if(hh===0) hh=12;
+  return hh + (mm ? ':'+(mm<10?'0':'')+mm : '') + ap;
+}
+function shortClock(t){
+  var m = toMin(t), h = Math.floor(m/60), mm = m%60, hh = h%12; if(hh===0) hh=12;
+  return hh + (mm ? ':'+(mm<10?'0':'')+mm : '');
+}
+function overlapHours(aS,aE,bS,bE){ return Math.max(0, Math.min(aE,bE) - Math.max(aS,bS)) / 60; }
+function num(h){
+  var v = +h;
+  if(isNaN(v)) return '0';
+  if(Math.abs(v - Math.round(v)) < 0.005) return String(Math.round(v));
+  return String(Math.round(v*100)/100);
+}
+function uid(){ return Math.random().toString(36).slice(2,10); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+var TODAY = startOfDay(new Date());
+var WIN_END = addDays(TODAY, WINDOW_DAYS);
+
+/* ---------- state ----------
+   locations = [{ id, name, abbr,
+                  maxHours:[7 weekday ceilings],
+                  slots:[{ id, start, end, name }] }]
+   slotHours = { "YYYY-MM-DD|slotId": hours }   per-date override, 0 is allowed
+   timeoff   = [{ id, locId, date, start, end, hours }]
+   jobs      = [{ id, locId, date, hours, slotId }]
+--------------------------------- */
+var state = { locations: [], slotHours: {}, blocked: {}, timeoff: [], jobs: [] };
+var scope = 'all';
+
+function defaultSlots(){
+  return [
+    { id:uid(), start:'08:00', end:'12:00', name:'Morning' },
+    { id:uid(), start:'12:00', end:'16:00', name:'Afternoon' },
+    { id:uid(), start:'08:00', end:'16:00', name:'Full day' }
+  ];
+}
+function blankLocation(name){
+  return { id:uid(), name:name||'', abbr:'', maxHours:[0,0,0,0,0,0,0], slots:defaultSlots() };
+}
+function normalizeLoc(l){
+  if(!l.slots) l.slots = [];
+  if(!l.maxHours){
+    l.maxHours = l.capacity ? l.capacity.slice() : [0,0,0,0,0,0,0];
+  }
+  l.slots.forEach(function(s){
+    if(!s.id) s.id = uid();
+    if(s.name == null) s.name = '';
+    delete s.defaults; delete s.days; delete s.cap;
+  });
+  delete l.capacity;
+  return l;
+}
+function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){} }
+function load(){
+  try{
+    var raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      var p = JSON.parse(raw);
+      if(p && p.locations && p.locations.length){
+        state = { locations:p.locations.map(normalizeLoc), slotHours:p.slotHours||{}, blocked:p.blocked||{}, timeoff:p.timeoff||[], jobs:p.jobs||[] };
+        return true;
+      }
+    }
+    var v4 = localStorage.getItem(OLD_V4);
+    if(v4){
+      var o = JSON.parse(v4);
+      if(o && o.locations && o.locations.length){
+        state = { locations:o.locations.map(normalizeLoc), slotHours:{}, blocked:{}, timeoff:o.timeoff||[], jobs:o.jobs||[] };
+        return true;
+      }
+    }
+  }catch(e){}
+  return false;
+}
+
+/* ---------- location & slot helpers ---------- */
+function locById(id){
+  for(var i=0;i<state.locations.length;i++){ if(state.locations[i].id === id) return state.locations[i]; }
+  return null;
+}
+function slotById(loc, id){
+  if(!loc) return null;
+  for(var i=0;i<loc.slots.length;i++){ if(loc.slots[i].id === id) return loc.slots[i]; }
+  return null;
+}
+function slotLabel(s){
+  return shortClock(s.start) + ' to ' + shortClock(s.end) + (s.name ? ' ' + s.name : '');
+}
+function slotKey(ds, slotId){ return ds + '|' + slotId; }
+function blockKey(ds, locId){ return ds + '|' + locId; }
+function isBlocked(ds, locId){
+  return !!state.blocked && Object.prototype.hasOwnProperty.call(state.blocked, blockKey(ds, locId));
+}
+function blockNote(ds, locId){
+  return isBlocked(ds, locId) ? (state.blocked[blockKey(ds, locId)] || '') : '';
+}
+function setBlocked(ds, locId, on, note){
+  if(!state.blocked) state.blocked = {};
+  if(on) state.blocked[blockKey(ds, locId)] = note || '';
+  else delete state.blocked[blockKey(ds, locId)];
+  save();
+}
+/* block or unblock every location currently in view */
+function toggleBlockDay(ds){
+  var locs = scopeLocs();
+  if(!locs.length){ toast('Add a location first.'); return; }
+  var allBlocked = true;
+  locs.forEach(function(l){ if(!isBlocked(ds, l.id)) allBlocked = false; });
+  locs.forEach(function(l){ setBlocked(ds, l.id, !allBlocked, ''); });
+  render();
+  toast(allBlocked ? 'Day reopened.' : 'Day blocked. Nothing can be booked.');
+}
+function blockOne(ds, locId, on){
+  setBlocked(ds, locId, on, '');
+  render();
+}
+function setBlockNote(ds, locId, note){
+  if(isBlocked(ds, locId)) setBlocked(ds, locId, true, note);
+}
+function hasOverride(ds, slotId){
+  return Object.prototype.hasOwnProperty.call(state.slotHours, slotKey(ds, slotId));
+}
+/* What is left in this slot on this date.
+   nothing stored -> open, no limit
+   -3 -> marked OPEN on purpose
+   -2 -> BOOKED
+   -1 -> window not offered that day (x)
+   number -> hours you have left */
+function slotSet(loc, slot, date){
+  var ds = ymd(date);
+  var maxHrs = Math.max(0, +loc.maxHours[date.getDay()] || 0);
+  if(hasOverride(ds, slot.id)){
+    var raw = +state.slotHours[slotKey(ds,slot.id)];
+    if(raw === -3) return { hours:0, custom:true, offered:true, closed:false, booked:false, markedOpen:true, blank:false };
+    if(raw === -2) return { hours:0, custom:true, offered:true, closed:false, booked:true,  markedOpen:false, blank:false };
+    if(raw < 0)    return { hours:0, custom:true, offered:false, closed:true, booked:false, markedOpen:false, blank:false };
+    return { hours: Math.max(0, raw || 0), custom:true, offered:true, closed:false, booked:false, markedOpen:false, blank:false };
+  }
+  return { hours:0, custom:false, offered: maxHrs > 0, closed:false, booked:false, markedOpen:false, blank:true };
+}
+/* job hours booked into this window on this date */
+function jobsInSlot(loc, slot, date){
+  var ds = ymd(date);
+  var used = 0;
+  state.jobs.forEach(function(j){
+    if(j.date === ds && j.locId === loc.id && j.slotId === slot.id) used += (+j.hours || 0);
+  });
+  return used;
+}
+/* the number typed into a box is the hours BOOKED in that window, so store
+   whatever is not already accounted for by jobs added inside the app */
+function setSlotBooked(loc, slot, ds, raw){
+  var v = String(raw == null ? '' : raw).trim();
+  var k = slotKey(ds, slot.id);
+  if(v === ''){ delete state.slotHours[k]; save(); return; }
+  if(/^(o|op|open)$/i.test(v)){ state.slotHours[k] = -3; save(); return; }
+  if(/^(b|bk|bkd|book|booked)$/i.test(v)){ state.slotHours[k] = -2; save(); return; }
+  if(/^[xX\u2013\u2014-]$/.test(v)){ state.slotHours[k] = -1; save(); return; }
+  var n = parseFloat(v.replace(/[^0-9.]/g,''));
+  if(isNaN(n)){ delete state.slotHours[k]; save(); return; }
+  state.slotHours[k] = Math.max(0, n - jobsInSlot(loc, slot, parseYmd(ds)));
+  save();
+}
+function markSlot(ds, slotId, how){
+  var k = slotKey(ds, slotId);
+  if(how === 'open') state.slotHours[k] = -3;
+  else if(how === 'booked') state.slotHours[k] = -2;
+  else delete state.slotHours[k];
+  save();
+  renderGrid(); renderMetrics();
+  if(selectedDate) renderDrawer();
+  if(document.getElementById('sgBody')) renderSlotGrid();
+}
+function markBooked(ds, slotId, on){ markSlot(ds, slotId, on ? 'booked' : 'clear'); }
+function scopeLocs(){
+  if(scope === 'all') return state.locations.slice();
+  var l = locById(scope);
+  return l ? [l] : state.locations.slice();
+}
+function scopeLabel(){
+  if(scope === 'all') return 'All locations';
+  var l = locById(scope);
+  return l ? l.name : 'All locations';
+}
+function defaultLocId(){
+  if(scope !== 'all' && locById(scope)) return scope;
+  return state.locations.length ? state.locations[0].id : '';
+}
+function setScope(s){ scope = s; render(); }
+
+/* ---------- capacity math ----------
+   Each slot carries its own hours for the date.
+   Booked hours hit the slot they are booked into.
+   Time off hits every slot whose window it overlaps.
+   Day totals roll up the widest slot as the ceiling so overlapping
+   windows are not counted twice.
+------------------------------------ */
+function locDayStats(loc, date){
+  var ds = ymd(date);
+  var wd = date.getDay();
+
+  if(isBlocked(ds, loc.id)){
+    return {
+      loc: loc, base: 0, capacity: 0, total: 0, off: 0, bookedHrs: 0, remaining: 0, over: 0,
+      mode: 'blocked', label: 'Blocked', blocked: true, note: blockNote(ds, loc.id),
+      offs: [], jobs: [],
+      slots: loc.slots.map(function(s){
+        return { slot:s, offered:false, custom:false, closed:true, booked:false,
+                 markedOpen:false, blank:false, hours:0, jobHrs:0 };
+      })
+    };
+  }
+
+  var offs = state.timeoff.filter(function(t){ return t.date === ds && t.locId === loc.id; });
+  var jobs = state.jobs.filter(function(j){ return j.date === ds && j.locId === loc.id; });
+
+  var offHrs = 0;
+  offs.forEach(function(t){ offHrs += (+t.hours || 0); });
+
+  var maxHrs = +loc.maxHours[wd] || 0;
+  var bookedHrs = 0, offered = 0, allFull = true;
+
+  var slots = loc.slots.map(function(s){
+    var set = slotSet(loc, s, date);
+    var jobHrs = 0;
+    jobs.forEach(function(j){ if(j.slotId === s.id) jobHrs += (+j.hours || 0); });
+    var hours = set.offered ? set.hours + jobHrs : 0;   /* hours booked in this window */
+    if(set.offered){
+      offered++;
+      bookedHrs += hours;
+      if(!set.booked) allFull = false;
+    }
+    return {
+      slot: s, offered: set.offered, custom: set.custom, closed: set.closed,
+      booked: set.booked, markedOpen: set.markedOpen, blank: set.blank,
+      hours: hours, jobHrs: jobHrs
+    };
+  });
+
+  /* a job with no window still takes hours out of the day */
+  jobs.forEach(function(j){ if(!j.slotId) bookedHrs += (+j.hours || 0); });
+
+  var total = Math.max(0, maxHrs - offHrs);
+  var remaining = Math.max(0, total - bookedHrs);
+  var mode;
+  if(maxHrs === 0) mode = 'closed';
+  else if(remaining === 0 || (offered > 0 && allFull)) mode = 'booked';
+  else mode = 'limited';
+
+  return {
+    loc: loc, base: maxHrs, capacity: total, total: total, off: offHrs,
+    bookedHrs: bookedHrs, remaining: (mode === 'booked' ? 0 : remaining),
+    over: Math.max(0, bookedHrs - total),
+    mode: mode, label: modeLabel(mode, remaining), blocked: false, note: '',
+    offs: offs, jobs: jobs, slots: slots
+  };
+}
+function modeLabel(mode, remaining){
+  if(mode === 'blocked') return 'Blocked';
+  if(mode === 'closed') return '\u2014';
+  if(mode === 'booked') return 'Booked';
+  return num(remaining) + ' h left';
+}
+function dayStats(date){
+  var out = { base:0, capacity:0, total:0, off:0, bookedHrs:0, remaining:0, over:0, offs:[], jobs:[], byLoc:[] };
+  var anyLive = false, anyBooked = false, allBlocked = true, anyBlocked = false;
+  scopeLocs().forEach(function(loc){
+    var s = locDayStats(loc, date);
+    out.base += s.base; out.capacity += s.capacity; out.total += s.total; out.off += s.off;
+    out.bookedHrs += s.bookedHrs; out.remaining += s.remaining; out.over += s.over;
+    if(s.mode !== 'blocked') allBlocked = false; else anyBlocked = true;
+    if(s.mode === 'limited') anyLive = true;
+    if(s.mode === 'booked') anyBooked = true;
+    out.offs = out.offs.concat(s.offs);
+    out.jobs = out.jobs.concat(s.jobs);
+    out.byLoc.push(s);
+  });
+  if(!out.byLoc.length) allBlocked = false;
+  out.anyBlocked = anyBlocked;
+  out.mode = allBlocked ? 'blocked' : (anyLive ? 'limited' : (anyBooked ? 'booked' : 'closed'));
+  out.label = modeLabel(out.mode, out.remaining);
+  return out;
+}
+function slotClass(x){
+  if(!x.offered || x.closed) return 'na';
+  if(x.booked) return 'zero';
+  if(x.markedOpen) return 'openmark';
+  if(x.hours > 0) return 'bkd';
+  return 'free';
+}
+
+/* ---------- calendar ---------- */
+var viewMonth = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+var selectedDate = null;
+
+function monthInWindow(m){
+  var first = new Date(m.getFullYear(), m.getMonth(), 1);
+  var last = new Date(m.getFullYear(), m.getMonth()+1, 0);
+  return last >= TODAY && first <= WIN_END;
+}
+function moveMonth(n){
+  var t = new Date(viewMonth.getFullYear(), viewMonth.getMonth()+n, 1);
+  if(!monthInWindow(t)){
+    toast(n>0 ? 'The calendar only looks ahead 90 days.' : 'You are already on the current month.');
+    return;
+  }
+  viewMonth = t; render();
+}
+function goToday(){ viewMonth = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1); render(); }
+
+function render(){
+  renderSeg();
+  renderMetrics();
+  renderGrid();
+  if(selectedDate) renderDrawer();
+  var any = false;
+  state.locations.forEach(function(l){
+    for(var i=0;i<7;i++){ if(+l.maxHours[i]) any = true; }
+  });
+  document.getElementById('setupNote').style.display = any ? 'none' : 'flex';
+  save();
+}
+
+function renderSeg(){
+  var h = '<button class="'+(scope==='all'?'on':'')+'" onclick="setScope(\'all\')">All locations</button>';
+  state.locations.forEach(function(l){
+    h += '<button class="'+(scope===l.id?'on':'')+'" onclick="setScope(\''+l.id+'\')">'+esc(l.name)+'</button>';
+  });
+  document.getElementById('locSeg').innerHTML = h;
+}
+
+function renderMetrics(){
+  var locs = scopeLocs();
+  var mStart = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), 1);
+  var mEnd = new Date(viewMonth.getFullYear(), viewMonth.getMonth()+1, 0);
+  var from = mStart < TODAY ? TODAY : mStart;
+  var to = mEnd > WIN_END ? WIN_END : mEnd;
+
+  var capT=0, schT=0, avT=0, offT=0, fullDays=0, workDays=0, blockedDays=0, counted=0;
+  var per = {};
+  locs.forEach(function(l){ per[l.id] = { av:0, sch:0 }; });
+
+  if(to >= from){
+    for(var d = new Date(from); d <= to; d = addDays(d,1)){
+      var s = dayStats(d);
+      capT += s.total; schT += s.bookedHrs; avT += s.remaining; offT += s.off;
+      if(s.mode === 'blocked') blockedDays++;
+      if(s.base>0){ workDays++; if(s.remaining===0) fullDays++; }
+      s.byLoc.forEach(function(b){
+        if(per[b.loc.id]){ per[b.loc.id].av += b.remaining; per[b.loc.id].sch += b.bookedHrs; }
+      });
+      counted++;
+    }
+  }
+
+  var util = capT ? Math.round(schT/capT*100) : 0;
+  var mName = MON[viewMonth.getMonth()];
+  function split(key){
+    if(locs.length < 2) return '';
+    return locs.map(function(l){ return l.abbr + ' ' + num(per[l.id][key]); }).join(' \u00b7 ');
+  }
+  document.getElementById('metrics').innerHTML =
+    metric('Remaining \u00b7 '+mName, num(avT)+' hrs', split('av') || 'still bookable') +
+    metric('Total hours \u00b7 '+mName, num(capT)+' hrs', offT ? 'after '+num(offT)+' h of time off' : 'across the month') +
+    metric('Fully booked \u00b7 '+mName, fullDays+' days', 'of '+workDays+' working days'+(blockedDays ? ' \u00b7 '+blockedDays+' blocked' : ''));
+
+  var note;
+  if(!counted){
+    note = 'No days in ' + mName + ' fall inside the 90-day booking window.';
+  } else {
+    note = mName + ' ' + viewMonth.getFullYear() + ' \u00b7 counting '
+      + MON[from.getMonth()].slice(0,3) + ' ' + from.getDate() + ' \u2013 ' + MON[to.getMonth()].slice(0,3) + ' ' + to.getDate()
+      + ' (' + counted + ' day' + (counted===1?'':'s') + ')';
+    if(mStart < TODAY) note += ' \u00b7 days before today are excluded';
+    if(mEnd > WIN_END) note += ' \u00b7 the booking window ends ' + MON[WIN_END.getMonth()].slice(0,3) + ' ' + WIN_END.getDate();
+    note += ' \u00b7 ' + scopeLabel();
+  }
+  document.getElementById('mNote').textContent = note;
+
+  document.getElementById('brandSub').textContent =
+    MON[TODAY.getMonth()].slice(0,3)+' '+TODAY.getDate()+' \u2192 '+MON[WIN_END.getMonth()].slice(0,3)+' '+WIN_END.getDate()+' \u00b7 90 days';
+}
+function metric(lab,val,sub){
+  return '<div class="metric"><div class="m-lab">'+esc(lab)+'</div><div class="m-val">'+esc(val)+'</div><div class="m-sub">'+esc(sub)+'</div></div>';
+}
+
+function renderGrid(){
+  document.getElementById('calTitle').innerHTML = MON[viewMonth.getMonth()] + ' ' + viewMonth.getFullYear()
+    + '<small>' + esc(scopeLabel()) + '</small>';
+  document.getElementById('windowNote').textContent = 'Booking window ends ' + MON[WIN_END.getMonth()].slice(0,3) + ' ' + WIN_END.getDate();
+
+  var dr = document.getElementById('dowRow');
+  if(!dr.childNodes.length){
+    dr.innerHTML = DOW.map(function(d){ return '<div class="dow">'+d.toUpperCase()+'</div>'; }).join('');
+  }
+  document.getElementById('navPrev').disabled = !monthInWindow(new Date(viewMonth.getFullYear(), viewMonth.getMonth()-1, 1));
+  document.getElementById('navNext').disabled = !monthInWindow(new Date(viewMonth.getFullYear(), viewMonth.getMonth()+1, 1));
+
+  var single = scope !== 'all' ? locById(scope) : (state.locations.length === 1 ? state.locations[0] : null);
+  var showSlots = !!single;
+  var showSplit = !single && state.locations.length > 1;
+  var gridEl = document.getElementById('grid');
+  gridEl.className = 'grid' + (showSlots ? ' with-slots' : '');
+
+  var first = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), 1);
+  var gridStart = addDays(first, -first.getDay());
+  var lastOfMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth()+1, 0);
+  var cellCount = Math.ceil((first.getDay() + lastOfMonth.getDate())/7) * 7;
+
+  var html = '';
+  for(var i=0;i<cellCount;i++){
+    var date = addDays(gridStart, i);
+    var inMonth = date.getMonth() === viewMonth.getMonth();
+    var inWin = date >= TODAY && date <= WIN_END;
+    var isToday = date.getTime() === TODAY.getTime();
+    var ds = ymd(date);
+
+    var cls = 'cell';
+    if(!inMonth) cls += ' out';
+    else if(!inWin) cls += ' locked';
+    if(isToday) cls += ' today';
+    if(selectedDate === ds) cls += ' selected';
+    if(inMonth && dayStats(date).mode === 'blocked') cls += ' isblocked';
+
+    html += '<div class="'+cls+'"'+(inMonth ? ' onclick="openDay(\''+ds+'\')"' : '')+'>';
+    html += '<div class="c-date">'+date.getDate()+'</div>';
+
+    if(inMonth){
+      var s = dayStats(date);
+      var dim = inWin ? '' : ' c-dim';
+      if(s.mode === 'blocked'){
+        var bn = s.byLoc.length === 1 ? s.byLoc[0].note : '';
+        html += '<div class="c-blocked">BLOCKED</div>';
+        if(bn) html += '<div class="c-blocknote">'+esc(bn)+'</div>';
+      } else if(s.mode === 'closed'){
+        html += '<div class="c-closed'+dim+'">Closed</div>';
+      } else {
+        var dim2 = dim;
+        html += '<div class="c-lines'+dim2+'">';
+        if(s.mode === 'booked'){
+          html += '<div class="c-booked">BOOKED</div>';
+          html += '<div class="c-line c-tot"><span>Total</span><b>'+num(s.total)+' h</b></div>';
+        } else {
+          html += '<div class="c-line c-tot"><span>Total</span><b>'+num(s.total)+' h</b></div>';
+          html += '<div class="c-line c-bkd"><span>Booked</span><b>'+num(s.bookedHrs)+' h</b></div>';
+          var remCls = s.remaining === 0 ? 'none' : (s.total && s.remaining <= s.total*0.2 ? 'low' : '');
+          html += '<div class="c-line c-rem '+remCls+'"><span>Remaining</span><b>'+num(s.remaining)+' h</b></div>';
+        }
+        if(s.off > 0) html += '<div class="c-line c-off"><span>'+num(s.base)+' h less '+num(s.off)+' h off</span></div>';
+        html += '</div>';
+
+        if(showSlots && s.byLoc.length){
+          html += '<div class="c-slots'+dim+'">';
+          s.byLoc[0].slots.forEach(function(x){
+            var v = !x.offered ? '\u2014' : (x.booked ? 'BKD' : (x.markedOpen ? 'Open' : num(x.hours)));
+            html += '<div class="c-slot '+slotClass(x)+'">'
+              + '<span>'+esc(shortClock(x.slot.start)+'\u2013'+shortClock(x.slot.end))+'</span>'
+              + '<b>'+v+'</b></div>';
+          });
+          html += '</div>';
+        }
+        if(showSplit){
+          html += '<div class="c-split'+dim+'">';
+          s.byLoc.forEach(function(b){
+            html += '<span>'+esc(b.loc.abbr)+'<em class="m-'+b.mode+'">'+esc(b.label)+'</em></span>';
+          });
+          html += '</div>';
+        }
+        if(s.over > 0) html += '<div class="c-full'+dim+'">OVER BY '+num(s.over)+' H</div>';
+      }
+    }
+    html += '</div>';
+  }
+  gridEl.innerHTML = html;
+}
+
+/* ---------- day drawer ---------- */
+function openDay(ds){
+  selectedDate = ds;
+  renderDrawer();
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('scrim').classList.add('open');
+  renderGrid();
+}
+function stepDay(n){
+  if(!selectedDate) return;
+  var d = addDays(parseYmd(selectedDate), n);
+  selectedDate = ymd(d);
+  var m = new Date(d.getFullYear(), d.getMonth(), 1);
+  if(monthInWindow(m)) viewMonth = m;
+  renderDrawer(); renderGrid(); renderMetrics();
+}
+function closeDrawer(){
+  selectedDate = null;
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('scrim').classList.remove('open');
+  renderGrid();
+}
+function editSlotHours(locId, slotId, val){
+  var loc = locById(locId);
+  var slot = slotById(loc, slotId);
+  if(!loc || !slot) return;
+  setSlotBooked(loc, slot, selectedDate, val);
+  renderDrawer(); renderGrid(); renderMetrics();
+}
+function clearSlotHours(slotId){
+  delete state.slotHours[slotKey(selectedDate, slotId)];
+  save(); renderDrawer(); renderGrid(); renderMetrics();
+}
+function renderDrawer(){
+  if(!selectedDate) return;
+  var date = parseYmd(selectedDate);
+  var s = dayStats(date);
+  document.getElementById('drTitle').textContent = longDate(date);
+  var past = date < TODAY, beyond = date > WIN_END;
+  var when = past ? 'Before today' : (beyond ? 'Outside the 90-day window' : 'Day ' + Math.round((date-TODAY)/86400000) + ' of 90');
+  document.getElementById('drSub').textContent = scopeLabel() + ' \u00b7 ' + when;
+
+  var multi = s.byLoc.length > 1;
+  var h = '';
+  if(s.mode === 'blocked' || s.mode === 'closed'){
+    var t2 = s.mode === 'blocked'
+      ? '<div class="s-bl"><div class="s-lab">Status</div><div class="s-val">Blocked</div></div>'
+      : '<div class="s-cap"><div class="s-lab">Status</div><div class="s-val">Closed</div></div>';
+    h += '<div class="sum2">'
+      + '<div class="s-cap"><div class="s-lab">Total booking hours</div><div class="s-val">'+num(s.total)+'</div></div>'
+      + t2 + '</div>';
+  } else {
+    var remTile = s.mode === 'booked'
+      ? '<div class="s-bk"><div class="s-lab">Remaining</div><div class="s-val">0</div></div>'
+      : '<div class="s-av"><div class="s-lab">Remaining</div><div class="s-val">'+num(s.remaining)+'</div></div>';
+    h += '<div class="sum3">'
+      + '<div class="s-cap"><div class="s-lab">Total</div><div class="s-val">'+num(s.total)+'</div></div>'
+      + '<div class="s-sch"><div class="s-lab">Booked</div><div class="s-val">'+num(s.bookedHrs)+'</div></div>'
+      + remTile + '</div>';
+  }
+  h += '<div class="eq">'
+    + (s.mode === 'blocked' ? 'This day is blocked. Nothing can be booked.'
+      : s.mode === 'closed' ? 'No booking hours set for this weekday.'
+      : s.mode === 'booked' ? (s.over > 0 ? 'Overbooked by '+num(s.over)+' hours. '+num(s.bookedHrs)+' booked against '+num(s.total)+' total.' : 'Nothing left to sell on this day.')
+      : num(s.total) + ' total \u2212 ' + num(s.bookedHrs) + ' booked = <b>' + num(s.remaining) + ' hours you can still book</b>')
+    + (s.off ? '<br>Total is '+num(s.base)+' booking hours less '+num(s.off)+' h of time off.' : '') + '</div>';
+
+  h += '<div class="sec-h">Hours remaining by time slot<button class="btn btn-sm" onclick="openSlotGrid(selectedDate)">Whole week</button></div>';
+  h += '<div class="slot-legend"><span>Type the hours booked in each window. They add up to the Booked total above.</span></div>';
+  s.byLoc.forEach(function(b){
+    if(multi){
+      h += '<div class="sub-h"><span>'+esc(b.loc.name)+'</span>'
+        + '<span class="r-h m-'+b.mode+'">'+(b.mode==='limited' ? num(b.remaining)+' h left' : esc(b.label))+'</span></div>';
+    }
+    if(b.blocked){
+      h += '<div class="blocked-box">'
+        + '<div class="bb-top"><b>Blocked</b>'
+        + '<button class="btn btn-sm" onclick="blockOne(\''+selectedDate+'\',\''+b.loc.id+'\',false)">Unblock</button></div>'
+        + '<input type="text" class="bb-note" value="'+esc(b.note)+'" placeholder="Reason, optional. e.g. Christmas Day"'
+        + ' onchange="setBlockNote(\''+selectedDate+'\',\''+b.loc.id+'\',this.value); render();">'
+        + '</div>';
+      return;
+    }
+    if(!b.slots.length){ h += '<div class="empty">No time slots set for this location.</div>'; return; }
+    h += '<div class="slot-list">';
+    b.slots.forEach(function(x){
+      var bits = [];
+      if(x.jobHrs) bits.push(num(x.jobHrs)+' h from jobs added here');
+      if(x.booked) bits.push('window is full');
+      else if(x.closed) bits.push('not offered this day');
+      else if(x.markedOpen) bits.push('marked open, nothing booked');
+      else if(x.blank) bits.push('nothing booked yet');
+      else bits.push('hours booked in this window');
+      var val = !x.offered ? 'x'
+        : x.booked ? 'Booked'
+        : x.markedOpen ? 'Open'
+        : (x.hours > 0 ? num(x.hours) : '');
+      var isTxt = x.booked || x.markedOpen;
+      h += '<div class="slot-line">'
+        + '<input class="sl-in '+slotClass(x)+(isTxt ? ' txt' : '')+'"'
+        + ' type="text" inputmode="decimal" value="'+val+'"'
+        + ' onchange="editSlotHours(\''+b.loc.id+'\',\''+x.slot.id+'\',this.value)" aria-label="Hours booked in this window">'
+        + '<div class="sl-main"><div class="sl-t">'+esc(slotLabel(x.slot))+'</div>'
+        + '<div class="sl-s">'+esc(bits.join(' \u00b7 '))+'</div></div>'
+        + '<div class="sl-marks">'
+          + '<button class="btn btn-sm sl-open'+(x.markedOpen ? ' on' : '')+'" onclick="markSlot(\''+selectedDate+'\',\''+x.slot.id+'\',\''+(x.markedOpen ? 'clear' : 'open')+'\')">Open</button>'
+          + '<button class="btn btn-sm sl-book'+(x.booked ? ' on' : '')+'" onclick="markSlot(\''+selectedDate+'\',\''+x.slot.id+'\',\''+(x.booked ? 'clear' : 'booked')+'\')">Full</button>'
+        + '</div>'
+        + '</div>';
+    });
+    h += '</div>';
+  });
+
+  if(multi){
+    h += '<div class="sec-h">By location</div>';
+    s.byLoc.forEach(function(b){
+      h += '<div class="row brow" onclick="setScope(\''+b.loc.id+'\')">'
+        + '<span class="tag">'+esc(b.loc.abbr)+'</span>'
+        + '<div class="r-main"><div class="r-t">'+esc(b.loc.name)+'</div>'
+        + '<div class="r-s">'+num(b.total)+' total \u00b7 '+num(b.bookedHrs)+' booked'+(b.off ? ' \u00b7 after '+num(b.off)+' h off' : '')+'</div></div>'
+        + '<div class="r-h m-'+b.mode+'">'+(b.mode==='limited' ? num(b.remaining)+' h left' : esc(b.label))+'</div>'
+        + '</div>';
+    });
+  }
+
+  h += '<div class="sec-h">Time off<span>'+num(s.off)+' h</span></div>';
+  if(!s.offs.length) h += '<div class="empty">None on this day.</div>';
+  s.offs.slice().sort(function(a,b){ return (+b.hours) - (+a.hours); }).forEach(function(t){
+    var l = locById(t.locId);
+    h += '<div class="row">'
+      + '<button class="pencil" onclick="openTimeOff(\''+t.id+'\')" aria-label="Edit time off">&#9998;</button>'
+      + (multi && l ? '<span class="tag">'+esc(l.abbr)+'</span>' : '')
+      + '<div class="r-main"><div class="r-t">'+num(t.hours)+' hours off</div>'
+      + '<div class="r-s">'+esc(l ? l.name : 'No location')+'</div></div>'
+      + '<div class="r-h neg">\u2212'+num(t.hours)+' h</div></div>';
+  });
+
+  h += '<div class="sec-h">Jobs booked here</div>';
+  if(!s.jobs.length) h += '<div class="empty">Nothing booked yet.</div>';
+  s.jobs.slice().sort(function(a,b){ return (+b.hours) - (+a.hours); }).forEach(function(j){
+    var l = locById(j.locId);
+    var sl = slotById(l, j.slotId);
+    h += '<div class="row">'
+      + '<button class="pencil" onclick="openJob(\''+j.id+'\')" aria-label="Edit job">&#9998;</button>'
+      + (multi && l ? '<span class="tag">'+esc(l.abbr)+'</span>' : '')
+      + '<div class="r-main"><div class="r-t">'+num(j.hours)+' hours</div>'
+      + '<div class="r-s">'+esc(sl ? slotLabel(sl) : 'No time slot') + (multi ? '' : ' \u00b7 ' + esc(l ? l.name : '')) + '</div></div>'
+      + '<div class="r-h pos">'+num(j.hours)+' h</div></div>';
+  });
+
+  document.getElementById('drBody').innerHTML = h;
+  var bb = document.getElementById('blockBtn');
+  if(bb){
+    bb.textContent = s.mode === 'blocked' ? 'Unblock day' : 'Block day';
+    bb.className = 'btn' + (s.mode === 'blocked' ? ' blk-on' : '');
+  }
+}
+
+/* ---------- modal plumbing ---------- */
+function openModal(title, body, foot, wide){
+  document.getElementById('mTitle').textContent = title;
+  document.getElementById('mBody').innerHTML = body;
+  document.getElementById('mFoot').innerHTML = foot;
+  var m = document.getElementById('modal');
+  if(wide) m.classList.add('wide'); else m.classList.remove('wide');
+  document.getElementById('mscrim').classList.add('open');
+}
+function closeModal(){
+  document.getElementById('mscrim').classList.remove('open');
+  document.getElementById('modal').classList.remove('wide');
+}
+document.getElementById('mscrim').addEventListener('click', function(e){ if(e.target===this) closeModal(); });
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape'){
+    if(document.getElementById('mscrim').classList.contains('open')) closeModal();
+    else if(document.getElementById('drawer').classList.contains('open')) closeDrawer();
+    return;
+  }
+  if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if(document.getElementById('mscrim').classList.contains('open')) return;
+  if(!document.getElementById('drawer').classList.contains('open')) return;
+  var t = e.target && e.target.tagName;
+  if(t === 'INPUT' || t === 'SELECT' || t === 'TEXTAREA') return;
+  e.preventDefault();
+  stepDay(e.key === 'ArrowRight' ? 1 : -1);
+});
+function toast(msg){
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(function(){ t.classList.remove('show'); }, 2200);
+}
+function locSelect(id, selected, onchange){
+  var h = '<select id="'+id+'"'+(onchange ? ' onchange="'+onchange+'"' : '')+'>';
+  state.locations.forEach(function(l){
+    h += '<option value="'+l.id+'"'+(l.id===selected?' selected':'')+'>'+esc(l.name)+'</option>';
+  });
+  return h + '</select>';
+}
+
+/* ---------- weekly slot-hours grid ---------- */
+var sgLocId = '';
+var sgWeekStart = null;
+function openSlotGrid(anchor){
+  if(!state.locations.length){ toast('Add a location first.'); return; }
+  sgLocId = defaultLocId();
+  var a = anchor ? parseYmd(anchor) : new Date(TODAY);
+  sgWeekStart = addDays(a, -a.getDay());
+  var body = '<div class="sg-bar">'
+    + (state.locations.length > 1 ? '<div style="min-width:190px;">'+locSelect('sgLoc', sgLocId, 'sgSwitchLoc()')+'</div>' : '')
+    + '<button class="btn btn-icon" onclick="sgMove(-7)" aria-label="Previous week">&#8249;</button>'
+    + '<button class="btn btn-icon" onclick="sgMove(7)" aria-label="Next week">&#8250;</button>'
+    + '<button class="btn btn-sm" onclick="sgThisWeek()">This week</button>'
+    + '<span class="sg-week" id="sgWeekLab"></span>'
+    + '</div>'
+    + '<div class="sg-scroll"><div class="sg" id="sgBody"></div></div>'
+    + '<div class="sg-foot">Three states, same as the sheet. Leave a box blank or type <b>o</b> for <b>Open</b>, meaning no limit. Type a <b>number</b> for the hours you have left. Type <b>b</b> for <b>Booked</b>. Type <b>x</b> to close a window for that day.</div>';
+  var foot = '<button class="btn btn-danger" onclick="sgClearWeek()">Clear this week</button>'
+    + '<div class="right"><button class="btn btn-sm" onclick="openCapacity()">Locations &amp; slots</button>'
+    + '<button class="btn btn-primary" onclick="closeModal();render();">Done</button></div>';
+  openModal('Slot hours', body, foot, true);
+  renderSlotGrid();
+}
+function sgSwitchLoc(){
+  sgLocId = document.getElementById('sgLoc').value;
+  renderSlotGrid();
+}
+function sgMove(n){ sgWeekStart = addDays(sgWeekStart, n); renderSlotGrid(); }
+function sgThisWeek(){ sgWeekStart = addDays(TODAY, -TODAY.getDay()); renderSlotGrid(); }
+function renderSlotGrid(){
+  var loc = locById(sgLocId) || state.locations[0];
+  if(!loc) return;
+  sgLocId = loc.id;
+  var days = [];
+  for(var i=0;i<7;i++) days.push(addDays(sgWeekStart, i));
+
+  document.getElementById('sgWeekLab').textContent =
+    MON[days[0].getMonth()].slice(0,3)+' '+days[0].getDate()+' \u2013 '+MON[days[6].getMonth()].slice(0,3)+' '+days[6].getDate()+', '+days[6].getFullYear();
+
+  var h = '<div class="sg-head"><div class="sg-lab">Time slot</div>';
+  days.forEach(function(d){
+    var cls = 'sgh' + (d < TODAY ? ' pastday' : '') + (d.getTime()===TODAY.getTime() ? ' todaycol' : '');
+    h += '<div class="'+cls+'">'+DOW[d.getDay()].toUpperCase()+'<span>'+(d.getMonth()+1)+'/'+d.getDate()+'</span></div>';
+  });
+  h += '</div>';
+
+  h += '<div class="sg-maxrow"><div class="sg-lab">Max booking hours</div>';
+  days.forEach(function(d){
+    var st = locDayStats(loc, d);
+    h += st.mode === 'blocked'
+      ? '<div class="mx m-blocked">Blocked</div>'
+      : '<div class="mx">'+(st.total || st.base ? num(st.total) : '\u2014')+'</div>';
+  });
+  h += '</div>';
+
+  loc.slots.forEach(function(s, si){
+    h += '<div class="sg-row"><div class="sg-lab">'+esc(shortClock(s.start)+' to '+shortClock(s.end))
+      + (s.name ? '<small>'+esc(s.name)+'</small>' : '') + '</div>';
+    days.forEach(function(d){
+      var ds = ymd(d);
+      var set = slotSet(loc, s, d);
+      var jh = jobsInSlot(loc, s, d);
+      var x = { offered:set.offered, closed:set.closed, booked:set.booked,
+                markedOpen:set.markedOpen, blank:set.blank,
+                hours: set.offered ? set.hours + jh : 0 };
+      var val = !x.offered ? 'x'
+        : x.booked ? 'Booked'
+        : x.markedOpen ? 'Open'
+        : (x.hours > 0 ? num(x.hours) : '');
+      var isTxt = x.booked || x.markedOpen;
+      if(isBlocked(ds, loc.id)){
+        h += '<div class="sg-cell"><input type="text" value="" class="na" disabled></div>';
+        return;
+      }
+      h += '<div class="sg-cell"><input type="text" inputmode="decimal" value="'+val+'"'
+        + ' class="'+slotClass(x)+(isTxt ? ' txt' : '')+'"'
+        + ' onchange="sgSet(\''+ds+'\',\''+s.id+'\',this.value)"></div>';
+    });
+    h += '</div>';
+  });
+
+  h += '<div class="sg-row" style="margin-top:10px;"><div class="sg-lab" style="color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;">Booked</div>';
+  days.forEach(function(d){
+    var st = locDayStats(loc, d);
+    h += '<div class="mx" style="color:var(--blue)">'+(st.mode==='closed'||st.mode==='blocked' ? '\u2014' : num(st.bookedHrs))+'</div>';
+  });
+  h += '</div>';
+  h += '<div class="sg-row"><div class="sg-lab" style="color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;">Remaining</div>';
+  days.forEach(function(d){
+    var st = locDayStats(loc, d);
+    h += '<div class="mx m-'+st.mode+'">'+(st.mode==='closed'||st.mode==='blocked' ? esc(st.label) : num(st.remaining))+'</div>';
+  });
+  h += '</div>';
+
+  document.getElementById('sgBody').innerHTML = h;
+}
+function sgSet(ds, slotId, val){
+  var loc = locById(sgLocId);
+  var slot = slotById(loc, slotId);
+  if(!loc || !slot) return;
+  setSlotBooked(loc, slot, ds, val);
+  renderSlotGrid();
+  renderGrid(); renderMetrics();
+  if(selectedDate) renderDrawer();
+}
+function sgClearWeek(){
+  var loc = locById(sgLocId);
+  if(!loc) return;
+  var n = 0;
+  for(var i=0;i<7;i++){
+    var ds = ymd(addDays(sgWeekStart, i));
+    loc.slots.forEach(function(s){
+      if(hasOverride(ds, s.id)){ delete state.slotHours[slotKey(ds, s.id)]; n++; }
+    });
+  }
+  save(); renderSlotGrid(); renderGrid(); renderMetrics();
+  toast(n ? n+' box'+(n===1?'':'es')+' back to the weekday default.' : 'Nothing was set for this week.');
+}
+
+/* ---------- locations & slots ---------- */
+function openCapacity(){
+  var body = '<div id="locBlocks"></div>'
+    + '<button class="btn" onclick="addLoc()">+ Add location</button>'
+    + '<div class="hint">Max booking hours is the ceiling for the whole location that weekday. Time slots are just the windows you sell. Set Open, hours left, or Booked for each window day by day in Slot hours.</div>';
+  var foot = '<span></span><div class="right"><button class="btn" onclick="closeModal()">Cancel</button>'
+    + '<button class="btn btn-primary" onclick="saveCapacity()">Save</button></div>';
+  openModal('Locations & slots', body, foot, true);
+  if(!state.locations.length) state.locations.push(blankLocation(''));
+  renderLocBlocks();
+}
+function renderLocBlocks(){
+  var h = '';
+  if(!state.locations.length) h += '<div class="empty">No locations yet.</div>';
+  state.locations.forEach(function(l, li){
+    var slots = '';
+    l.slots.forEach(function(s, si){
+      slots += '<div class="slot-edit">'
+        + '<input type="time" id="ss_'+li+'_'+si+'" value="'+s.start+'">'
+        + '<span class="dash">to</span>'
+        + '<input type="time" id="se_'+li+'_'+si+'" value="'+s.end+'">'
+        + '<input type="text" id="sn_'+li+'_'+si+'" value="'+esc(s.name)+'" placeholder="Label, optional. e.g. Flex only">'
+        + '<button class="btn btn-sm btn-danger" onclick="removeSlot('+li+','+si+')">Remove</button>'
+        + '</div>';
+    });
+
+    var caps = '';
+    for(var i=0;i<7;i++){
+      caps += '<div class="cap-day"><label>'+DOW[i].toUpperCase()+'</label>'
+        + '<input type="number" min="0" step="1" id="cap_'+li+'_'+i+'" value="'+(+l.maxHours[i]||0)+'"></div>';
+    }
+
+    h += '<div class="loc-block">'
+      + '<div class="loc-top">'
+        + '<input class="abbr" type="text" maxlength="4" id="abbr_'+li+'" value="'+esc(l.abbr)+'" aria-label="Short code">'
+        + '<input class="lname" type="text" id="lname_'+li+'" value="'+esc(l.name)+'" placeholder="Location name">'
+        + '<button class="btn btn-sm btn-danger" onclick="removeLoc('+li+')">Remove</button>'
+      + '</div>'
+      + '<div class="blk-lab">MAX BOOKING HOURS PER DAY</div>'
+      + '<div class="cap-grid">'+caps+'</div>'
+      + '<div class="blk-lab">Time slots</div>'
+      + (l.slots.length ? slots : '<div class="empty">No time slots yet.</div>')
+      + '<button class="btn btn-sm" onclick="addSlot('+li+')">+ Add time slot</button>'
+      + '</div>';
+  });
+  document.getElementById('locBlocks').innerHTML = h;
+}
+function readLocBlocks(){
+  state.locations.forEach(function(l, li){
+    var nm = document.getElementById('lname_'+li);
+    var ab = document.getElementById('abbr_'+li);
+    if(nm) l.name = nm.value.trim() || 'Location';
+    if(ab) l.abbr = (ab.value.trim() || l.name.slice(0,3)).toUpperCase();
+    for(var i=0;i<7;i++){
+      var cel = document.getElementById('cap_'+li+'_'+i);
+      if(cel) l.maxHours[i] = Math.max(0, +cel.value || 0);
+    }
+    l.slots.forEach(function(s, si){
+      var ss = document.getElementById('ss_'+li+'_'+si);
+      var se = document.getElementById('se_'+li+'_'+si);
+      var sn = document.getElementById('sn_'+li+'_'+si);
+      if(ss && ss.value) s.start = ss.value;
+      if(se && se.value) s.end = se.value;
+      if(sn) s.name = sn.value.trim();
+    });
+  });
+}
+function addLoc(){
+  readLocBlocks();
+  state.locations.push(blankLocation(''));
+  renderLocBlocks();
+}
+function removeLoc(li){
+  readLocBlocks();
+  var l = state.locations[li];
+  var n = state.jobs.filter(function(j){ return j.locId===l.id; }).length
+        + state.timeoff.filter(function(t){ return t.locId===l.id; }).length;
+  state.jobs = state.jobs.filter(function(j){ return j.locId !== l.id; });
+  state.timeoff = state.timeoff.filter(function(t){ return t.locId !== l.id; });
+  l.slots.forEach(function(s){ dropSlotHours(s.id); });
+  state.locations.splice(li,1);
+  if(scope === l.id) scope = 'all';
+  renderLocBlocks();
+  toast('Location removed' + (n ? ' along with '+n+' entr'+(n===1?'y':'ies') : '') + '.');
+}
+function dropSlotHours(slotId){
+  Object.keys(state.slotHours).forEach(function(k){
+    if(k.split('|')[1] === slotId) delete state.slotHours[k];
+  });
+}
+function addSlot(li){
+  readLocBlocks();
+  state.locations[li].slots.push({ id:uid(), start:'08:30', end:'11:30', name:'' });
+  renderLocBlocks();
+}
+function removeSlot(li, si){
+  readLocBlocks();
+  var l = state.locations[li];
+  var s = l.slots[si];
+  var n = state.jobs.filter(function(j){ return j.slotId === s.id; }).length;
+  state.jobs.forEach(function(j){ if(j.slotId === s.id) j.slotId = ''; });
+  dropSlotHours(s.id);
+  l.slots.splice(si,1);
+  renderLocBlocks();
+  if(n) toast(n+' job'+(n===1?'':'s')+' lost their time slot but kept their hours.');
+}
+function saveCapacity(){
+  readLocBlocks();
+  var bad = 0;
+  state.locations.forEach(function(l){
+    l.slots.forEach(function(s){ if(toMin(s.end) <= toMin(s.start)) bad++; });
+  });
+  if(bad){ toast(bad+' time slot'+(bad===1?' ends':'s end')+' before it starts. Fix that first.'); return; }
+  closeModal(); render(); toast('Locations and slots saved.');
+}
+
+/* ---------- time off ---------- */
+var toEditId = null;
+var toHours = 4;
+function openTimeOff(id, presetDate){
+  if(!state.locations.length){ toast('Add a location first.'); return; }
+  toEditId = id;
+  var t = id ? state.timeoff.filter(function(x){ return x.id===id; })[0] : null;
+  var date = t ? t.date : (presetDate || ymd(TODAY));
+  var locId = t ? t.locId : defaultLocId();
+  toHours = t ? (+t.hours || 4) : 4;
+
+  var picks = '';
+  [2,4,6,8,12,16,24,40].forEach(function(n){
+    picks += '<button class="hr-btn" data-h="'+n+'" onclick="toSetHours('+n+')">'+n+'</button>';
+  });
+
+  var body = ''
+    + '<div class="f-2">'
+      + '<div class="f-row"><label>Location</label>'+locSelect('toLoc', locId)+'</div>'
+      + '<div class="f-row"><label>Date</label><input type="date" id="toDate" value="'+date+'"></div>'
+    + '</div>'
+    + '<div class="f-row"><label>Hours off</label><div class="hours-pick" id="toPick">'+picks+'</div></div>'
+    + '<div class="f-row"><label>Or type it</label><input type="number" id="toHoursIn" min="0.25" step="0.25" value="'+toHours+'" oninput="toTyped()"></div>'
+    + '<div class="hint">These hours come out of every time window on that day.</div>';
+
+  var foot = (id ? '<button class="btn btn-danger" onclick="deleteTimeOff(\''+id+'\')">Delete</button>' : '<span></span>')
+    + '<div class="right"><button class="btn" onclick="closeModal()">Cancel</button>'
+    + '<button class="btn btn-primary" onclick="saveTimeOff()">Save time off</button></div>';
+
+  openModal(id ? 'Edit time off' : 'Add time off', body, foot);
+  toPaint();
+}
+function toSetHours(n){
+  toHours = n;
+  document.getElementById('toHoursIn').value = n;
+  toPaint();
+}
+function toTyped(){
+  toHours = Math.max(0, +document.getElementById('toHoursIn').value || 0);
+  toPaint();
+}
+function toPaint(){
+  var btns = document.querySelectorAll('#toPick .hr-btn');
+  for(var i=0;i<btns.length;i++){
+    btns[i].classList.toggle('on', (+btns[i].getAttribute('data-h')) === toHours);
+  }
+}
+function saveTimeOff(){
+  var locId = document.getElementById('toLoc').value;
+  var date = document.getElementById('toDate').value;
+  var h = Math.max(0, +document.getElementById('toHoursIn').value || 0);
+  if(!date){ toast('Pick a date.'); return; }
+  if(h <= 0){ toast('Enter how many hours are off.'); return; }
+  var rec = { id: toEditId || uid(), locId:locId, date:date, hours:h };
+  if(toEditId){
+    for(var i=0;i<state.timeoff.length;i++){ if(state.timeoff[i].id === toEditId) state.timeoff[i] = rec; }
+  } else { state.timeoff.push(rec); }
+  closeModal(); jumpTo(date); render();
+  var l = locById(locId);
+  toast(num(h)+' hours off saved' + (l ? ' for '+l.name : '') + '.');
+}
+function deleteTimeOff(id){
+  state.timeoff = state.timeoff.filter(function(t){ return t.id !== id; });
+  closeModal(); render(); toast('Time off removed.');
+}
+
+/* ---------- jobs ---------- */
+var jobEditId = null;
+var jobHours = 4;
+function openJob(id, presetDate){
+  if(!state.locations.length){ toast('Add a location first.'); return; }
+  jobEditId = id;
+  var j = id ? state.jobs.filter(function(x){ return x.id===id; })[0] : null;
+  var date = j ? j.date : (presetDate || ymd(TODAY));
+  var locId = j ? j.locId : defaultLocId();
+  jobHours = j ? (+j.hours || 4) : 4;
+
+  var picks = '';
+  for(var n=1;n<=12;n++){
+    picks += '<button class="hr-btn" data-h="'+n+'" onclick="jobSetHours('+n+')">'+n+'</button>';
+  }
+
+  var body = ''
+    + '<div class="f-2">'
+      + '<div class="f-row"><label>Location</label>'+locSelect('jLoc', locId, 'jobSlotOptions()')+'</div>'
+      + '<div class="f-row"><label>Date</label><input type="date" id="jDate" value="'+date+'" onchange="jobSlotOptions()"></div>'
+    + '</div>'
+    + '<div class="f-row"><label>Time slot</label><div id="jSlotWrap"></div></div>'
+    + '<div class="f-row"><label>Length of the job, in hours</label><div class="hours-pick" id="jPick">'+picks+'</div></div>'
+    + '<div class="f-row"><label>Or type it</label><input type="number" id="jHours" min="0.25" step="0.25" value="'+jobHours+'" oninput="jobTyped()"></div>'
+    + '<div class="hint" id="jHint"></div>';
+
+  var foot = (id ? '<button class="btn btn-danger" onclick="deleteJob(\''+id+'\')">Delete</button>' : '<span></span>')
+    + '<div class="right"><button class="btn" onclick="closeModal()">Cancel</button>'
+    + '<button class="btn btn-primary" onclick="saveJob()">Save job</button></div>';
+
+  openModal(id ? 'Edit job' : 'Add job', body, foot);
+  jobSlotOptions(j ? j.slotId : null);
+  jobPaint();
+}
+function jobSlotOptions(keep){
+  var wrap = document.getElementById('jSlotWrap');
+  if(!wrap) return;
+  var prev = (typeof keep === 'string') ? keep : (document.getElementById('jSlot') ? document.getElementById('jSlot').value : '');
+  var loc = locById(document.getElementById('jLoc').value);
+  var dEl = document.getElementById('jDate');
+  var date = (dEl && dEl.value) ? parseYmd(dEl.value) : null;
+  var h = '<select id="jSlot" onchange="jobSlotNote()">';
+  h += '<option value=""'+(prev===''?' selected':'')+'>No specific slot</option>';
+  if(loc){
+    loc.slots.forEach(function(s){
+      var set = date ? slotSet(loc, s, date) : { offered:false, hours:0 };
+      h += '<option value="'+s.id+'"'+(prev===s.id?' selected':'')+'>'
+        + esc(slotLabel(s)) + (set.offered ? '' : ' \u2014 not offered') + '</option>';
+    });
+  }
+  wrap.innerHTML = h + '</select>';
+  jobSlotNote();
+}
+function jobSlotNote(){
+  var hint = document.getElementById('jHint');
+  if(!hint) return;
+  var loc = locById(document.getElementById('jLoc').value);
+  var dEl = document.getElementById('jDate');
+  var sEl = document.getElementById('jSlot');
+  if(!loc || !dEl || !dEl.value){ hint.textContent = ''; return; }
+  var st = locDayStats(loc, parseYmd(dEl.value));
+  var txt = st.mode === 'blocked' ? 'That day is blocked at ' + loc.name + '.'
+    : num(st.remaining) + ' h left that day at ' + loc.name + ' before this job.';
+  if(sEl && sEl.value){
+    st.slots.forEach(function(x){
+      if(x.slot.id === sEl.value){
+        txt += x.offered
+          ? ' This window has ' + num(x.hours) + ' h booked so far.'
+          : ' This window is not offered that day.';
+      }
+    });
+  }
+  hint.textContent = txt;
+}
+function jobSetHours(n){
+  jobHours = n;
+  document.getElementById('jHours').value = n;
+  jobPaint();
+}
+function jobTyped(){
+  jobHours = Math.max(0, +document.getElementById('jHours').value || 0);
+  jobPaint();
+}
+function jobPaint(){
+  var btns = document.querySelectorAll('#jPick .hr-btn');
+  for(var i=0;i<btns.length;i++){
+    btns[i].classList.toggle('on', (+btns[i].getAttribute('data-h')) === jobHours);
+  }
+}
+function saveJob(){
+  var locId = document.getElementById('jLoc').value;
+  var date = document.getElementById('jDate').value;
+  var slotId = document.getElementById('jSlot') ? document.getElementById('jSlot').value : '';
+  var h = Math.max(0, +document.getElementById('jHours').value || 0);
+  if(!date){ toast('Pick a date.'); return; }
+  if(h <= 0){ toast('Enter how many hours the job takes.'); return; }
+  var rec = { id: jobEditId || uid(), locId:locId, date:date, hours:h, slotId:slotId };
+  if(jobEditId){
+    for(var i=0;i<state.jobs.length;i++){ if(state.jobs[i].id === jobEditId) state.jobs[i] = rec; }
+  } else { state.jobs.push(rec); }
+  closeModal(); jumpTo(date); render();
+  var l = locById(locId), sl = slotById(l, slotId);
+  toast(num(h)+' h booked' + (sl ? ' in ' + slotLabel(sl) : '') + (l ? ' at '+l.name : '') + '.');
+}
+function deleteJob(id){
+  state.jobs = state.jobs.filter(function(j){ return j.id !== id; });
+  closeModal(); render(); toast('Job removed.');
+}
+function jumpTo(ds){
+  var d = parseYmd(ds);
+  var m = new Date(d.getFullYear(), d.getMonth(), 1);
+  if(monthInWindow(m)) viewMonth = m;
+  if(selectedDate) selectedDate = ds;
+}
+
+/* ---------- data ---------- */
+function openData(){
+  var lines = state.locations.map(function(l){
+    var j = state.jobs.filter(function(x){ return x.locId===l.id; }).length;
+    var t = state.timeoff.filter(function(x){ return x.locId===l.id; }).length;
+    return esc(l.name || 'Unnamed')+' \u2014 '+l.slots.length+' time slots, '+j+' jobs, '+t+' time off';
+  }).join('<br>');
+  var body = '<div class="f-row"><label>What is saved</label>'
+    + '<div class="hint" style="margin-top:0;">'+(lines || 'No locations yet.')+'<br>'
+    + Object.keys(state.slotHours).length+' day entries.</div></div>'
+
+    + '<div class="f-row"><label>Where it lives</label>'
+    + '<div class="hint" style="margin-top:0;">Everything is stored in this browser on this device only. Nothing is uploaded, and nobody else can see it. '
+    + 'Clearing your browser data wipes it, so download a backup now and then.</div></div>'
+
+    + '<div class="f-row"><label>Backup and restore</label>'
+    + '<div class="presets">'
+      + '<button class="preset" onclick="downloadBackup()">Download backup file</button>'
+      + '<button class="preset" onclick="document.getElementById(\'restoreFile\').click()">Restore from file</button>'
+      + '<button class="preset" onclick="copySetupLink()">Copy setup link for coworkers</button>'
+    + '</div>'
+    + '<input type="file" id="restoreFile" accept=".json,application/json" style="display:none" onchange="restoreFromFile(this)">'
+    + '<div class="hint">A setup link carries your locations, booking hours, and time slots, but not your day-to-day numbers. '
+    + 'Send it to anyone in your office so they start from the same setup.</div></div>'
+
+    + '<div class="f-row"><label>Or copy and paste the raw data</label>'
+    + '<textarea id="dataBox" rows="6" spellcheck="false" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;">'+esc(JSON.stringify(state))+'</textarea></div>';
+  var foot = '<button class="btn btn-danger" onclick="resetAll()">Start over</button>'
+    + '<div class="right"><button class="btn" onclick="copyData()">Copy</button>'
+    + '<button class="btn btn-primary" onclick="importData()">Paste in</button></div>';
+  openModal('Your data', body, foot);
+}
+function copyData(){
+  var box = document.getElementById('dataBox');
+  box.select();
+  try{ document.execCommand('copy'); toast('Copied.'); }catch(e){ toast('Select the text and copy it.'); }
+}
+function stamp(){
+  var d = new Date();
+  return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+}
+function downloadBackup(){
+  try{
+    var blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'capacity-calendar-' + stamp() + '.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+    toast('Backup downloaded.');
+  }catch(e){ toast('Could not download. Copy the text instead.'); }
+}
+function restoreFromFile(input){
+  var f = input.files && input.files[0];
+  if(!f) return;
+  var r = new FileReader();
+  r.onload = function(){
+    try{
+      var p = JSON.parse(r.result);
+      if(!p || !p.locations) throw new Error('bad');
+      state = { locations:p.locations.map(normalizeLoc), slotHours:p.slotHours||{}, blocked:p.blocked||{}, timeoff:p.timeoff||[], jobs:p.jobs||[] };
+      scope = 'all';
+      closeModal(); render(); toast('Backup restored.');
+    }catch(e){ toast('That file is not a calendar backup.'); }
+  };
+  r.readAsText(f);
+  input.value = '';
+}
+function encodeSetup(){
+  var setup = { v:1, locations: state.locations.map(function(l){
+    return { id:l.id, name:l.name, abbr:l.abbr, maxHours:l.maxHours, slots:l.slots };
+  })};
+  return btoa(unescape(encodeURIComponent(JSON.stringify(setup))));
+}
+function copySetupLink(){
+  if(!state.locations.length){ toast('Add a location first.'); return; }
+  var url = location.origin + location.pathname + '#setup=' + encodeSetup();
+  var ta = document.createElement('textarea');
+  ta.value = url;
+  ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); toast('Setup link copied.'); }
+  catch(e){ toast('Could not copy automatically.'); }
+  ta.remove();
+}
+function loadSetupFromLink(){
+  var m = String(location.hash || '').match(/#setup=(.+)$/);
+  if(!m) return false;
+  try{
+    var setup = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+    if(!setup || !setup.locations) return false;
+    var existing = null;
+    try{ existing = localStorage.getItem(STORE_KEY); }catch(e){}
+    if(existing && !confirm('This link has a calendar setup in it. Load it and replace what you already have on this device?')) return false;
+    state = { locations: setup.locations.map(normalizeLoc), slotHours:{}, blocked:{}, timeoff:[], jobs:[] };
+    save();
+    try{ history.replaceState(null, '', location.pathname); }catch(e){}
+    return true;
+  }catch(e){ return false; }
+}
+function importData(){
+  try{
+    var p = JSON.parse(document.getElementById('dataBox').value);
+    if(!p || !p.locations) throw new Error('bad');
+    state = { locations:p.locations.map(normalizeLoc), slotHours:p.slotHours||{}, blocked:p.blocked||{}, timeoff:p.timeoff||[], jobs:p.jobs||[] };
+    scope = 'all';
+    closeModal(); render(); toast('Data imported.');
+  }catch(e){ toast('That is not valid calendar data.'); }
+}
+function resetAll(){
+  if(!confirm('Clear every location, time slot, and entry on this device and start fresh?')) return;
+  state = { locations:[], slotHours:{}, blocked:{}, timeoff:[], jobs:[] };
+  scope = 'all';
+  closeModal(); render(); toast('Cleared. Add your first location to begin.');
+}
+
+/* ---------- boot ---------- */
+if(!loadSetupFromLink()) load();
+render();
+</script>
+</body>
+</html>
